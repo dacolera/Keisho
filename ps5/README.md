@@ -15,7 +15,7 @@ community's open source projects listed below.
 | Path | What it is |
 | --- | --- |
 | `sdl3/` | PS5 drivers for SDL3 (video-out framebuffer and Vulkan on `VK_KHR_display`, audio-out, scePad, filesystem), adapted from the ps5-payload-dev SDL2 port, and `SDL3PS5.cmake`, which builds a copy of the vendored SDL with them. `3rdparty/SDL` stays upstream's. |
-| `pkg/` | `make-pkg.sh` and a small .NET tool that turn the title folder into a fake package with LibProsperoPkg (experimental, see below). |
+| `pkg/` | `make-pkg.sh`, which turns the title folder into a self-contained fake package (fPKG) with PS5 UltraPack's pkg tool (see below). |
 | `title/` | `link-title.sh`, the link rule of a title build: RADV, the title CRT, the platform layer's libc replacements, signing, and the title folder; `sce_sys/` holds `param.json` and the icon. |
 | `vulkan/volk/` | volk (MIT): a title has no Vulkan loader, so every command goes through it. |
 
@@ -66,31 +66,41 @@ to see whether a new target holds full speed before anything else is ported.
    Settings > Paths) searches both and sets each system's folder. Settings,
    saves and `keisho.log` are in `/data/keisho/`.
 
-## Packaging as an fPKG (experimental)
+## Packaging as a self-contained fPKG
 
-The title folder can also be made into one `.pkg` for kstuff's fake package
-support (13.60 has it). **It does not run yet:** the package installs, but
-launching it on its own fails with CE-100096-6, and the ShadowMountPlus folder
-remains the way to install. ShadowMountPlus also mounts `/data` and
-`/mnt/usb0` into the title's sandbox, which is how Keisho reads its settings,
-saves and ROMs; a package run without it would need another way to see them.
+The title can instead be built as one `.pkg` that kstuff installs and that
+runs **on its own**, with no ShadowMountPlus. It is a different title id,
+`PPSA99641`, and self-contained: a packaged title is confined to its sandbox,
+with no `/data` and no USB, so the ROMs are packed inside it and it keeps its
+config and saves in `/download0`, which the system gives every app.
 
 ```sh
+# Put the ROMs to bundle in the title folder first (your own sets; none ship):
+cp *.zip build-ps5-title/dist/PPSA99640/roms/
 ps5/pkg/make-pkg.sh build-ps5-title/dist/PPSA99640 build-ps5-title/pkg
-# -> build-ps5-title/pkg/UP9000-PPSA99640_00-KEISHOEMULATOR00-A0100-V0100.pkg
+# -> build-ps5-title/pkg/UP9000-PPSA99641_00-KEISHOEMULATOR00-A0100-V0100.pkg
 ```
 
-It packs the whole folder (the already signed `eboot.bin` and `sce_module`,
-`sce_sys`, `games.xml`, `lang`, `systems`) with
-[LibProsperoPkg](https://github.com/drakmor/LibProsperoPkg) (GPL-3.0), as a
-license-free debug image whose mount key derives from the content id. It runs
-in the official .NET 10 SDK container; `LIBPROSPEROPKG_DIR` points at a
-checkout of the library (default `~/Applications/ps5-dev/LibProsperoPkg`).
-Run it where Docker is, not inside the toolchain container.
+`make-pkg.sh` packs the whole folder (the signed `eboot.bin`, `sce_module`,
+`sce_sys`, `games.xml`, `lang`, `systems`, and `roms/` when present) with the
+`ffpfsc-pkg-tool` of [PS5 UltraPack](https://github.com/knutwurst/ps5-ultrapack)
+(GPL-3.0), which carries drakmor's LibProsperoPkg 1.2.0 and the fixes a retail
+console needs to mount and launch it (an icon DDS in the package, the right DRM
+type). An earlier build from LibProsperoPkg alone installed but failed to
+launch with CE-100096-6. It runs in the official .NET 10 SDK container; build
+the tool once from the ps5-ultrapack checkout and point `PKG_TOOL` at it, or
+let `make-pkg.sh` find it at `~/Applications/ps5-dev/ps5-ultrapack/out/`. Run
+it where Docker is, not inside the toolchain container.
 
-The package and a ShadowMountPlus folder share the title id `PPSA99640`: keep
-one of the two installed, not both. With both, the folder's mount wins and the
-package's build is not the one that runs.
+When `roms/` is packed, the console build knows the ROMs are bundled: the ROM
+folder is fixed at `/app0/roms` (no browsing, no "Find my ROMs"), and the
+picture is locked at full render scale and 16:9, the fixed hardware's best.
+To change the games, rebuild the package with a different ROM set.
+
+Install it with the package installer kstuff provides; needs kstuff with PS5
+fake-package support (Kstuff-NG, or a 13.60 build that mounts `PPSA` packages).
+The `PPSA99641` package and the `PPSA99640` ShadowMountPlus folder are different
+title ids, so both can be installed at once without clashing.
 
 ## Controls
 
