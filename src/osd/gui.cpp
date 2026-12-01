@@ -1148,7 +1148,9 @@ void Gui::page_display(ui::Kit& kit, Config& config, const std::vector<std::stri
     kit.end_group();
 
     kit.begin_group(tr("Picture"));
-    {
+    // The packaged console build fixes the 3D scale and the aspect at their
+    // best for the hardware; the controls are hidden (see set_roms_fixed).
+    if (!m_roms_fixed) {
         static constexpr std::array<const char*, 8> kScales = {"1x", "2x", "3x", "4x", "5x", "6x", "7x", "8x"};
         int scale = std::clamp(static_cast<int>(config.render_scale), 1, 8) - 1;
         kit.tip(tr("Internal 3D rendering resolution, times the native 496x384. Higher is crisper 3D; "
@@ -1169,7 +1171,7 @@ void Gui::page_display(ui::Kit& kit, Config& config, const std::vector<std::stri
             config.scaling_method = static_cast<ScalingMethod>(method);
         }
     }
-    {
+    if (!m_roms_fixed) {
         static constexpr std::array<const char*, 4> kAspects = {N_("4:3"), N_("Square pixels"), N_("16:9"), N_("Stretch")};
         int aspect = std::clamp(static_cast<int>(config.aspect_mode), 0, 3);
         kit.tip(tr("4:3 is the arcade monitor's shape. Square pixels shows the raw 496x384, slightly narrow. "
@@ -1687,6 +1689,24 @@ void Gui::page_paths(ui::Kit& kit, Config& config)
 #else
     const char* bezel_about = tr("Fullscreen only.");
 #endif
+
+    if (m_roms_fixed) {
+        // ROMs bundled in the build: nothing to choose. The folder rows and
+        // "Find my ROMs" are hidden.
+        kit.begin_group(tr("Your games"));
+        kit.paragraph(tr("Bundled games"),
+                      tr("The games are built into this version, so there is no folder to set. To change the "
+                         "games, rebuild the package with a different ROM set."));
+        kit.end_group();
+        kit.begin_group(tr("Saves and pictures"));
+        dir_row(tr("Saves"), tr("NVRAM, EEPROM, save states and textures."), config.nvram_dir, DirPickerTarget::NvramDir,
+                tr("Battery-backed saves: per-game NVRAM (.nv) and EEPROM (.eeprom) images, high scores and operator settings."),
+                nullptr);
+        dir_row(tr("Screenshots"), nullptr, config.screenshot_dir, DirPickerTarget::ScreenshotDir,
+                tr("Where screenshots are written."), nullptr);
+        kit.end_group();
+        return;
+    }
 
 #if !defined(__ANDROID__)
     kit.begin_group(tr("Your games"));

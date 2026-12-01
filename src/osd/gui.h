@@ -94,6 +94,9 @@ public:
     /// Tells which board (1, 2 or 3, or 0 for none) a set name belongs to, so
     /// the folder browser can count the games in a folder and find them.
     void set_set_classifier(std::function<int(std::string_view)> board_of) { m_set_board = std::move(board_of); }
+    /// ROMs are at a fixed, bundled location (the PS5 package): the settings
+    /// hide the ROM folders and "Find my ROMs" is not offered.
+    void set_roms_fixed(bool fixed) { m_roms_fixed = fixed; }
 
     /// What Save writes for the live settings (command-line values held back).
     void set_save_filter(std::function<Config(const Config&)> filter)
@@ -533,6 +536,7 @@ private:
     bool                         m_fb_results    = false;
     int                          m_folder_closed_frame = -1;
     std::function<int(std::string_view)> m_set_board;  ///< a set's board, 1 to 3, or 0
+    bool                         m_roms_fixed    = false;  ///< ROMs bundled, folders hidden
     std::string               m_dir_picker_path;       ///< editable path field
     std::vector<DirEntry>     m_dir_picker_entries;    ///< immediate subdirectories & .zip/.7z files
     bool                      m_dir_picker_unreadable  = false;

@@ -1333,9 +1333,22 @@ int main(int argc, char** argv)
                                        : filters_file_in(config_dir.empty() ? "." : config_dir);
     resolve_default_paths(&options.config, config_in_cwd, config_dir);
 #if defined(__PROSPERO__)
-    // A first run on the console looks for ROMs in /data/keisho/roms.
-    if (options.config.model2_rom_dir.empty()) {
-        options.config.model2_rom_dir = osd::kPs5RomDir;
+    if (osd::ps5_roms_baked()) {
+        // ROMs packed in the package: the location is fixed. Override any
+        // saved folders (a stale keisho.ini must not win) and scan only the
+        // bundled set; model1/model3 fall back to model2's folder. The console
+        // is fixed hardware, so the picture is locked at its best: full render
+        // scale and 16:9, with those controls hidden (set_roms_fixed).
+        options.config.model2_rom_dir = osd::ps5_default_rom_dir();
+        options.config.model1_rom_dir.clear();
+        options.config.model3_rom_dir.clear();
+        if (!options.given.render_scale) {
+            options.config.render_scale = render::kMaxRenderScale;
+        }
+        options.config.aspect_mode = AspectMode::Widescreen;
+    } else if (options.config.model2_rom_dir.empty() && !osd::ps5_default_rom_dir().empty()) {
+        // A first run on a ShadowMountPlus install looks in /data/keisho/roms.
+        options.config.model2_rom_dir = osd::ps5_default_rom_dir();
     }
 #endif
     {
@@ -2086,6 +2099,10 @@ int main(int argc, char** argv)
         // backend; the render backend draws what it builds.
         osd::Gui gui;
         gui.set_config_path(config_path);
+#if defined(__PROSPERO__)
+        // ROMs packed in the package: no folder to choose or search for.
+        gui.set_roms_fixed(osd::ps5_roms_baked());
+#endif
         // Which board a set name is (its own entry, else a clone's parent),
         // for the folder browser's counts and its search.
         gui.set_set_classifier([&database](std::string_view stem) -> int {

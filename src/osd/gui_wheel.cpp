@@ -1240,9 +1240,10 @@ void Gui::draw_system_wheel(Config& config)
         }
     }
 
-    // No games anywhere yet: say so, and offer the search.
+    // No games anywhere yet: say so, and offer the search. Not when the ROMs
+    // are bundled (there is no folder to search).
     const bool no_games = counts[0] + counts[1] + counts[2] == 0;
-    if (no_games) {
+    if (no_games && !m_roms_fixed) {
         const ImVec2 ba(cx - 330.0f * u, oy + 60.0f * u), bb(cx + 330.0f * u, oy + 96.0f * u);
         list->AddRectFilled(ba, bb, ui::with_alpha(kGlassFill, 0.92f), 20.0f * u);
         list->AddRect(ba, bb, ui::with_alpha(si.accent, 0.8f), 20.0f * u, 0, 1.5f * u);
@@ -1255,13 +1256,12 @@ void Gui::draw_system_wheel(Config& config)
             open_rom_search();
         }
     }
-    hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u,
-              {{{Glyph::DPad}, tr("Choose")},
-               {{Glyph::Cross}, tr("Enter")},
-               {{Glyph::Square}, tr("Find ROMs")},
-               {{Glyph::Triangle}, tr("Settings")},
-               {{Glyph::Circle}, tr("Quit")}});
-    if (!no_games && (pressed(ImGuiKey_GamepadFaceLeft) || pressed(ImGuiKey_F3))) open_rom_search();
+    std::vector<pad::Hint> hints = {{{Glyph::DPad}, tr("Choose")}, {{Glyph::Cross}, tr("Enter")}};
+    if (!m_roms_fixed) hints.push_back({{Glyph::Square}, tr("Find ROMs")});
+    hints.push_back({{Glyph::Triangle}, tr("Settings")});
+    hints.push_back({{Glyph::Circle}, tr("Quit")});
+    hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u, hints);
+    if (!no_games && !m_roms_fixed && (pressed(ImGuiKey_GamepadFaceLeft) || pressed(ImGuiKey_F3))) open_rom_search();
 
     // Into the games of the board chosen, when it has any.
     if (enter && !m_wheel_quit_open) {

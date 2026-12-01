@@ -38,6 +38,15 @@ void ps5_prepare_environment(const char* argv0);
 /// The folder games.xml was found in, or empty.
 [[nodiscard]] const std::string& ps5_install_dir();
 
+/// The ROM folder to use when none is configured: /data/keisho/roms on a
+/// folder install, else the roms packed in the title (/app0/roms), or empty
+/// when neither applies.
+[[nodiscard]] const std::string& ps5_default_rom_dir();
+
+/// True when ROMs are packed in the package at /app0/roms: a fixed location
+/// the app must use as is, with no folder browsing or "Find my ROMs".
+[[nodiscard]] bool ps5_roms_baked();
+
 /// What ps5_prepare_environment() saw and did, one line per step, for the log
 /// (which is not open yet when it runs).
 [[nodiscard]] const std::string& ps5_environment_report();

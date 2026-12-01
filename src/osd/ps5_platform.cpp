@@ -34,12 +34,31 @@ namespace sm2::osd {
 namespace {
 
 std::string g_install_dir;
+std::string g_default_rom_dir;
+bool        g_roms_baked = false;
 std::string g_report;
 
 void note(const std::string& line)
 {
     g_report += line;
     g_report += '\n';
+}
+
+/// Whether a file can be created under `dir`: the test that tells the
+/// ShadowMountPlus folder install (where /data is mounted into the sandbox)
+/// from the package install (where it is not, and the app is confined).
+[[nodiscard]] bool dir_writable(const std::filesystem::path& dir)
+{
+    std::error_code error;
+    std::filesystem::create_directories(dir, error);
+    const std::filesystem::path probe = dir / ".keisho_write_test";
+    std::FILE* f = std::fopen(probe.c_str(), "wb");
+    if (f == nullptr) {
+        return false;
+    }
+    std::fclose(f);
+    std::filesystem::remove(probe, error);
+    return true;
 }
 
 [[nodiscard]] bool has_games_xml(const std::filesystem::path& dir)
@@ -52,16 +71,20 @@ void note(const std::string& line)
 
 void ps5_prepare_environment(const char* argv0)
 {
-    // config.cpp appends "keisho" to these: /data/keisho/keisho.ini and
-    // /data/keisho/saves. Set unconditionally; the loader passes no environment
-    // worth keeping.
-    setenv("XDG_CONFIG_HOME", "/data", 1);
-    setenv("XDG_DATA_HOME", "/data", 1);
+    // Where writable data goes. Installed as a ShadowMountPlus folder, /data
+    // is mounted into the sandbox and holds config, saves and ROMs. Installed
+    // as a package the title is confined, /data is not there, and it keeps its
+    // writable data in /download0, which the system gives every app. config.cpp
+    // appends "keisho" to these, so config lands at <root>/keisho/keisho.ini.
+    const char* data_root = dir_writable("/data") ? "/data" : "/download0";
+    setenv("XDG_CONFIG_HOME", data_root, 1);
+    setenv("XDG_DATA_HOME", data_root, 1);
     if (std::getenv("HOME") == nullptr) {
-        setenv("HOME", "/data", 1);
+        setenv("HOME", data_root, 1);
     }
+    note(std::string("ps5: writable data root '") + data_root + "'");
     std::error_code error;
-    std::filesystem::create_directories(kPs5RomDir, error);
+    std::filesystem::create_directories(std::filesystem::path(data_root) / "keisho" / "roms", error);
 
     // games.xml and lang/ sit beside eboot.elf. The loader's argv[0] is not
     // guaranteed, so also try the usual homebrew folders.
@@ -87,12 +110,28 @@ void ps5_prepare_environment(const char* argv0)
         const bool found = has_games_xml(dir);
         note("ps5: games.xml in '" + dir.string() + "': " + (found ? "yes" : "no"));
         if (found) {
+            // chdir is best effort: a native title cannot chdir (EPERM), and
+            // games.xml, lang and roms are read by absolute path anyway. The
+            // path detection below must not hang on it, or the packed roms are
+            // never found on the console.
             if (chdir(dir.c_str()) != 0) {
                 note("ps5: chdir failed, errno " + std::to_string(errno));
-                continue;
+            } else {
+                note("ps5: working directory now '" + dir.string() + "'");
             }
             g_install_dir = dir.string();
-            note("ps5: working directory now '" + g_install_dir + "'");
+            // The default ROM folder: the writable /data/keisho/roms when the
+            // folder install has /data, else the roms packed beside games.xml
+            // (/app0/roms), which the package carries and the app only reads.
+            if (std::string(data_root) == "/data") {
+                g_default_rom_dir = kPs5RomDir;
+            } else if (std::filesystem::is_directory(dir / "roms", error)) {
+                // ROMs packed in the package: a fixed, read-only location the
+                // app neither browses nor lets the user change.
+                g_default_rom_dir = (dir / "roms").string();
+                g_roms_baked      = true;
+            }
+            note("ps5: default ROM folder '" + g_default_rom_dir + "'");
             return;
         }
     }
@@ -102,6 +141,16 @@ void ps5_prepare_environment(const char* argv0)
 const std::string& ps5_install_dir()
 {
     return g_install_dir;
+}
+
+const std::string& ps5_default_rom_dir()
+{
+    return g_default_rom_dir;
+}
+
+bool ps5_roms_baked()
+{
+    return g_roms_baked;
 }
 
 const std::string& ps5_environment_report()
