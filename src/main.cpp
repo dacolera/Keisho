@@ -1366,9 +1366,19 @@ int main(int argc, char** argv)
             options.config.render_scale = render::kMaxRenderScale;
         }
         options.config.aspect_mode = AspectMode::Widescreen;
-    } else if (options.config.model2_rom_dir.empty() && !osd::ps5_default_rom_dir().empty()) {
-        // A first run on a ShadowMountPlus install looks in /data/keisho/roms.
-        options.config.model2_rom_dir = osd::ps5_default_rom_dir();
+    } else if (!osd::ps5_default_rom_dir().empty()) {
+        // A first run on a ShadowMountPlus install looks in /data/keisho/roms
+        // for every generation: the console keeps them in one folder, so each
+        // empty model dir falls back to it (an explicit keisho.ini still wins).
+        if (options.config.model1_rom_dir.empty()) {
+            options.config.model1_rom_dir = osd::ps5_default_rom_dir();
+        }
+        if (options.config.model2_rom_dir.empty()) {
+            options.config.model2_rom_dir = osd::ps5_default_rom_dir();
+        }
+        if (options.config.model3_rom_dir.empty()) {
+            options.config.model3_rom_dir = osd::ps5_default_rom_dir();
+        }
     }
 #endif
     {
