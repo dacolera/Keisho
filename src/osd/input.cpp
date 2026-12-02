@@ -1873,9 +1873,17 @@ void Input::update_pad_rumble(const rom::GameSpec& game)
     }
 
     if (active && m_board_force.active) {
-        const float felt = std::max(m_board_force.vibrate, std::abs(m_board_force.constant));
+        // The board's constant force is a sustained directional push. A pad
+        // cannot push, and turning its magnitude into vibration left the rumble
+        // droning for the whole race and well after it ended. Buzz on the
+        // board's own vibration and on sudden force changes (bumps, wall hits,
+        // direction flips) instead, never on how hard the force is held.
+        constexpr float kBumpGain = 2.0f;
+        const float     change    = std::abs(m_board_force.constant - m_prev_board_constant) * kBumpGain;
+        const float     felt      = std::min(std::max(m_board_force.vibrate, change), 1.0f);
         if (felt > 0.05f) impact = std::max(impact, static_cast<int>(felt * static_cast<float>(ceiling)));
     }
+    m_prev_board_constant = m_board_force.constant;
 
     // Cornering load: the board's answer is a centring spring, so synthesise a buzz instead.
     int cornering = 0;

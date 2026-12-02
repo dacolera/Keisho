@@ -650,6 +650,7 @@ private:
     mutable u8                       m_logged_in1          = 0xff;
     int                              m_pad_rumble_dir      = 0;  ///< last jolt direction
     int                              m_pad_rumble_hold     = 0;  ///< frames left in the burst
+    float                            m_prev_board_constant = 0.0f;  ///< for bump detection on a pad
     bool                             m_pad_rumble_enabled  = true;
     u32                              m_pad_rumble_strength = 60;
     bool                             m_pad_rumble_cornering = true;
