@@ -84,6 +84,12 @@ public:
     [[nodiscard]] const Scene&     scene() const { return m_scene; }
     [[nodiscard]] const FramePlan& plan() const { return m_plan; }
 
+    // Geometry drawn by the last build(), for the performance overlay. Model 3
+    // has no "blank" (texture-not-ready) class, so that count is always zero.
+    [[nodiscard]] u32 drawn_polygons() const { return m_scene.drawn_polygons(); }
+    [[nodiscard]] u32 triangles() const { return m_scene.drawn_triangles(); }
+    [[nodiscard]] u32 blank_polygons() const { return 0; }
+
     [[nodiscard]] bool top_layer_hides_3d() const;
     [[nodiscard]] TextureSheets&   textures() { return m_textures; }
 

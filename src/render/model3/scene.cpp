@@ -90,6 +90,8 @@ void Scene::ResetPerFrameState()
 {
     // release the last frame's resources
     m_polyBufferRam.clear();
+    m_drawnPolys = 0;
+    m_drawnTris  = 0;
 
     // Retire nodes to the pool so their model storage is reused.
     for (auto& n : m_nodes) {
@@ -854,6 +856,9 @@ void Scene::CopyVertexData(const R3DPoly& r3dPoly, std::vector<FVertex>& vertexA
     if (r3dPoly.faceColour[3] == 0) {
         return;
     }
+
+    ++m_drawnPolys;
+    m_drawnTris += (r3dPoly.number == 4) ? 2 : 1;
 
     if (m_numPolyVerts == 4) {
         if (r3dPoly.number == 4) {

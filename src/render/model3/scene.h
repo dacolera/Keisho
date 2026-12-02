@@ -86,6 +86,12 @@ public:
 
     [[nodiscard]] int stepping() const { return m_step; }
 
+    /// Geometry emitted by the last build(), for the performance overlay. A
+    /// polygon is one quad or triangle written to the vertex buffers (a
+    /// two-sided polygon counts its back face too); triangles are its triangles.
+    [[nodiscard]] u32 drawn_polygons() const { return m_drawnPolys; }
+    [[nodiscard]] u32 drawn_triangles() const { return m_drawnTris; }
+
     void translate_los_position(int inX, int inY, int& outX, int& outY) const;
 
     void calc_viewport(Viewport* vp);
@@ -134,6 +140,9 @@ private:
 
     bool m_sunClamp = true;
     bool m_blockCullingLatched = false;
+
+    u32 m_drawnPolys = 0;  ///< Polygons emitted this build (telemetry).
+    u32 m_drawnTris  = 0;  ///< Their triangles (a quad is two).
 
     // Memory (the frame being built)
     std::span<const u32> m_cullingRAMLo;

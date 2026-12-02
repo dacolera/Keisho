@@ -78,9 +78,12 @@ public:
     [[nodiscard]] bool          supports_gpu_timing() const override;
     [[nodiscard]] GpuStageTimes read_stage_times() override;
 
-    [[nodiscard]] u32  drawn_polygons() const override { return m_polygons.drawn_polygons(); }
-    [[nodiscard]] u32  triangles() const override { return m_polygons.triangles(); }
-    [[nodiscard]] u32  blank_polygons() const override { return m_polygons.blank_polygons(); }
+    // Model 2 polygons come from m_polygons, Model 3 from m_model3_frame; only
+    // the running generation's counter is non-zero, so summing them reports
+    // whichever is active.
+    [[nodiscard]] u32  drawn_polygons() const override { return m_polygons.drawn_polygons() + m_model3_frame.drawn_polygons(); }
+    [[nodiscard]] u32  triangles() const override { return m_polygons.triangles() + m_model3_frame.triangles(); }
+    [[nodiscard]] u32  blank_polygons() const override { return m_polygons.blank_polygons() + m_model3_frame.blank_polygons(); }
     [[nodiscard]] const char* device_name() const override
     {
         return m_context.device_properties().deviceName;
