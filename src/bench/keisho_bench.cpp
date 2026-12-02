@@ -350,8 +350,12 @@ int main(int argc, char** argv)
     const u8 start1_bit = loaded->game.start1_bit;
     std::unique_ptr<hw::Machine> machine = hw::create_machine(loaded->game, std::move(loaded->roms));
     hw::Model2MachineBase* m2 = machine ? machine->as_model2() : nullptr;
-    if (m2 == nullptr) {
-        say("FAIL: no Model 1/2 machine for %s", game.c_str());
+    // Model 3 has no software renderer here (its Real3D is a GPU backend), so the
+    // bench runs the core only: run_frame() (PPC, DSPs, sound), no compose. That
+    // is exactly the CPU-side cost we want to measure, apart from the GPU.
+    const bool is_m3 = machine != nullptr && machine->as_model3() != nullptr;
+    if (m2 == nullptr && !is_m3) {
+        say("FAIL: no machine for %s", game.c_str());
         notify("Keisho bench: machine failed");
         return 1;
     }
@@ -394,15 +398,18 @@ int main(int argc, char** argv)
         win_copro += static_cast<double>(machine->copro_stage_nanoseconds()) / 1e6;
         win_sound += static_cast<double>(machine->sound_stage_nanoseconds()) / 1e6;
 
-        const auto wait_start = Clock::now();
-        async.wait();
-        const double wait_ms = ms_since(wait_start);
-        if (m2->palette_dirty()) {
-            m2->video().refresh_pens();
-            m2->clear_palette_dirty();
+        double wait_ms = 0.0;
+        if (m2 != nullptr) {
+            const auto wait_start = Clock::now();
+            async.wait();
+            wait_ms = ms_since(wait_start);
+            if (m2->palette_dirty()) {
+                m2->video().refresh_pens();
+                m2->clear_palette_dirty();
+            }
+            m2->video().prepare_compose();
+            async.begin(*m2, frame_pixels, true);
         }
-        m2->video().prepare_compose();
-        async.begin(*m2, frame_pixels, true);
 
         window_emu += emu_ms;
         window_wait += wait_ms;
@@ -438,8 +445,10 @@ int main(int argc, char** argv)
             window_start = Clock::now();
         }
     }
-    async.wait();
-    async.forget_machine();
+    if (m2 != nullptr) {
+        async.wait();
+        async.forget_machine();
+    }
 
     const double wall  = ms_since(run_start);
     const double speed = frames * kFrameMs / wall;
