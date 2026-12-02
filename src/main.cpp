@@ -1379,6 +1379,18 @@ int main(int argc, char** argv)
         if (options.config.model3_rom_dir.empty()) {
             options.config.model3_rom_dir = osd::ps5_default_rom_dir();
         }
+        // Covers beside the config (config_dir/artwork), like the system
+        // backdrops load from config_dir/systems, so a ShadowMountPlus install
+        // shows them without editing the config by hand.
+        if (!config_dir.empty()) {
+            const std::string art = (std::filesystem::path(config_dir) / "artwork").string();
+            std::error_code   art_ec;
+            if (std::filesystem::is_directory(art, art_ec)) {
+                if (options.config.model1_artwork_dir.empty()) { options.config.model1_artwork_dir = art; }
+                if (options.config.model2_artwork_dir.empty()) { options.config.model2_artwork_dir = art; }
+                if (options.config.model3_artwork_dir.empty()) { options.config.model3_artwork_dir = art; }
+            }
+        }
     }
 #endif
     {
