@@ -64,8 +64,14 @@ public:
 private:
     void account_for_frame();
 
-    /// Sync nudge clamp: 0.5 %, well below an audible pitch shift.
-    static constexpr double kMaxSyncFraction = 0.005;
+    /// Sync nudge clamp. The audio device's crystal can run a few tenths of a
+    /// percent off the emulated clock; at 0.5 % the pull could only just cancel
+    /// that drift, so the audio queue stayed pinned near empty (heard as a
+    /// stutter on heavier Model 3 sets such as Daytona USA 2) with no authority
+    /// left to rebuild the buffer. 2 % gives that authority; at steady state the
+    /// pull settles back to the drift (a fraction of a percent, inaudible), the
+    /// larger nudge lasting only while the queue refills.
+    static constexpr double kMaxSyncFraction = 0.02;
 
     u64    m_period_ns    = 0;
     u64    m_next_ns      = 0;

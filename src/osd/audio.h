@@ -71,8 +71,8 @@ public:
 
     /// Queue trimmed to the target once it passes the ceiling. The ceiling is
     /// several frames deep so a slow frame does not underrun the device.
-    static constexpr u32 kTargetQueuedMilliseconds = 80;
-    static constexpr u32 kMaxQueuedMilliseconds    = 200;
+    static constexpr u32 kTargetQueuedMilliseconds = 120;
+    static constexpr u32 kMaxQueuedMilliseconds    = 240;
 
 private:
     /// Remove DC the way the cabinet's AC-coupled output stage does.
