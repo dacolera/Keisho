@@ -164,24 +164,79 @@ struct HijackerCommand {
     return false;
 }
 
+// The Lapy owned-root daemon's request marker, as PS5SX2 writes it. A plain
+// O_EXCL file (no staging rename); the daemon consumes it by deleting it, then
+// swaps this process's credentials. Polled faster than etaHEN's.
+[[nodiscard]] bool elevate_via_lapy(int consume_ms, int grace_ms)
+{
+    const char* req = "/download0/elevate_proc";
+    unlink(req);
+    const int fd = open(req, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    if (fd < 0) {
+        return false;
+    }
+    char      body[64];
+    const int len = std::snprintf(body, sizeof body, "{\"PID\":%d}\n", getpid());
+    if (len > 0) {
+        static_cast<void>(write(fd, body, static_cast<std::size_t>(len)));
+    }
+    fsync(fd);
+    close(fd);
+    bool taken  = false;
+    int  waited = 0;
+    while (waited < consume_ms) {
+        if (geteuid() == 0) return true;
+        if (access(req, F_OK) == -1 && errno == ENOENT) { taken = true; break; }
+        usleep(50000);
+        waited += 50;
+    }
+    if (!taken) {
+        unlink(req);
+        return false;
+    }
+    waited = 0;
+    while (waited < grace_ms) {
+        if (geteuid() == 0) return true;
+        usleep(50000);
+        waited += 50;
+    }
+    return false;
+}
+
 // Ask the jailbreak to make this process root, so the JIT can map executable
-// memory. Best effort: the JIT probe later is what decides.
+// memory. Runs before any other thread (ps5_prepare_environment is main()'s
+// first call): the owned-root daemons reject a multi-threaded target. Best
+// effort; the JIT's executable_works() probe is what actually decides.
+//
+// A resident daemon must be watching for the request, so it has to be in the
+// console's autoload (the PS5SX2 Helper, a Lapy daemon, or etaHEN). None of
+// these is loaded by a bare kstuff + manager boot, which is why a cold boot
+// stays unprivileged until one is added. The order mirrors PS5SX2: the marker
+// files first (one of the resident helpers answers), the command ports last.
 void ps5_elevate()
 {
     if (geteuid() == 0) {
         note("ps5: already root (uid 0); JIT available");
         return;
     }
-    for (const int port : {9028, 9069}) {
-        const bool replied = elevate_via_port(port);
-        if (replied || geteuid() == 0) {
-            note("ps5: elevation port " + std::to_string(port)
-                 + (geteuid() == 0 ? ": root" : (replied ? ": replied, not root" : "")));
-        }
-        if (geteuid() == 0) return;
+    // A private ucred first, as PS5SX2 does, so the daemon's swap sticks.
+    static_cast<void>(seteuid(geteuid()));
+
+    if (elevate_via_etahen(1500, 4000)) {
+        note("ps5: elevation via etaHEN/helper marker");
     }
-    if (elevate_via_etahen(1200, 4000)) {
-        note("ps5: elevation via etaHEN marker");
+    if (geteuid() != 0 && elevate_via_lapy(2500, 4000)) {
+        note("ps5: elevation via Lapy marker");
+    }
+    if (geteuid() != 0) {
+        for (const int port : {9028, 9069}) {
+            const bool replied = elevate_via_port(port);
+            if (replied || geteuid() == 0) {
+                note("ps5: elevation port " + std::to_string(port)
+                     + (geteuid() == 0 ? ": root" : (replied ? ": replied, not root" : "")));
+            }
+            if (geteuid() == 0) break;
+        }
     }
     note("ps5: uid after elevation attempts: " + std::to_string(geteuid()));
 }
