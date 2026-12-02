@@ -75,7 +75,7 @@ public:
     void end_frame();
 
     /// Toggle the overlay on/off.
-    void toggle() { m_visible = !m_visible; }
+    void toggle() { if (!m_roms_fixed) m_visible = !m_visible; }
 
     /// Escape pressed with the overlay open: closes it, unless a popup of its
     /// own (a list, the folder picker) takes the key first.
@@ -86,7 +86,30 @@ public:
     [[nodiscard]] bool visible() const { return m_visible; }
 
     /// Force the overlay visible (e.g. when launched with no ROM).
-    void show() { m_visible = true; }
+    void show() { if (!m_roms_fixed) m_visible = true; }
+
+    /// In-game pause menu, toggled by L3+R3. Only while a game is running, never
+    /// over the game list, so the list stays free of any menu. A small panel,
+    /// separate from the full settings overlay (which it can open in turn).
+    void open_ingame_menu()
+    {
+        if (!m_picker_enabled && !m_visible) {
+            m_pause_open = !m_pause_open;
+        }
+    }
+    [[nodiscard]] bool pause_menu_open() const { return m_pause_open; }
+    /// Operator (cabinet) controls driven from the pause menu, fed to the machine
+    /// each frame. Service is momentary (one service credit per menu selection, a
+    /// short pulse); Test is a toggle (enter/leave the operator menu).
+    [[nodiscard]] bool take_service_frame()
+    {
+        if (m_service_pulse > 0) {
+            --m_service_pulse;
+            return true;
+        }
+        return false;
+    }
+    [[nodiscard]] bool operator_test() const { return m_op_test; }
 
     /// Where the Save button writes. Set to the path the config was loaded from
     /// so a saved file goes back to the same place (including a --config path).
@@ -323,10 +346,14 @@ private:
     void draw_system_backdrop(ImDrawList* list, int system, float alpha, float dim);
     /// Loads the systems' pictures once (systems/model1.jpg ...).
     void ensure_system_art();
+    /// Loads the boot splash lockup once (branding/boot_logo.png).
+    void ensure_boot_logo();
     /// The launch sequence before the list (gui_boot.cpp), once per start.
     void draw_launch_sequence(Config& config);
     /// The loading screen while a chosen game loads (gui_boot.cpp).
     void draw_launch_loading(const std::string& title);
+    /// The small in-game pause menu (L3+R3): resume, states, operator, exit.
+    void draw_pause_menu(Config& config);
     /// Upload an entry's artwork on first need, as the grid does.
     void ensure_picker_art(PickerEntry& entry);
     void poll_scraper_and_load_metadata();
@@ -651,6 +678,12 @@ private:
     std::array<SystemArt, 3> m_system_art{};
     std::array<SystemArt, 3> m_system_logo{};  ///< systems/model1_logo.png ...: the badge on the card
     bool                     m_system_art_tried = false;
+    SystemArt                m_boot_logo{};          ///< branding/boot_logo.png: the splash lockup
+    bool                     m_boot_logo_tried = false;
+    bool                     m_pause_open  = false;  ///< the in-game pause menu is up
+    int                      m_pause_sel   = 0;      ///< highlighted pause-menu row
+    int                      m_service_pulse = 0;    ///< frames the Service input stays asserted (momentary)
+    bool                     m_op_test     = false;  ///< operator Test held (toggle, pause menu)
     float m_wheel_caption       = 0.0f;  ///< the caption's opacity
     int   m_wheel_caption_entry = -1;    ///< the entry the caption names
     bool                       m_pending_return_to_picker = false;

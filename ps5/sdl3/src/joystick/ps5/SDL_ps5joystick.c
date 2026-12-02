@@ -119,10 +119,10 @@ enum
     PS5_AXIS_COUNT
 };
 
-/* The PS and Create buttons belong to the system and never reach a homebrew,
-   so the touchpad click stands in for both, split down the middle where the
-   finger is: the left half is Back (where Share sat on a DualShock 4), the
-   right half is Guide. These two are virtual: their bits are not scePad's. */
+/* The PS and Create buttons belong to the system and never reach a homebrew.
+   The whole touchpad click stands in for Back (the arcade Coin). Guide is left
+   defined but unused now that the pause menu is L3+R3; these bits are virtual,
+   not scePad's. */
 #define PS5_VIRTUAL_BACK  0x40000000u
 #define PS5_VIRTUAL_GUIDE 0x80000000u
 #define PS5_TOUCH_WIDTH   1920
@@ -409,18 +409,13 @@ static void PS5_JoystickUpdate(SDL_Joystick *joystick)
         SDL_SendJoystickAxis(timestamp, joystick, PS5_AXIS_R2, PS5_Trigger(pad.analog_buttons.r2));
     }
 
-    /* Fold the touchpad click into Back or Guide by the finger's side, and
-       keep that choice until it is released so a sliding finger cannot swap
-       the button mid-press. */
+    /* The whole touchpad click is Back (the arcade Coin), wherever the finger
+       lands. The pause menu moved to L3+R3, so the right-half Guide split is
+       gone. */
     if (pad.buttons & PS5_PAD_BUTTON_TOUCH_PAD) {
-        if (ctx->touch_button == 0) {
-            const bool right = pad.touch.fingers > 0 && pad.touch.touch[0].x >= PS5_TOUCH_WIDTH / 2;
-            ctx->touch_button = right ? PS5_VIRTUAL_GUIDE : PS5_VIRTUAL_BACK;
-        }
-        pad.buttons |= ctx->touch_button;
-    } else {
-        ctx->touch_button = 0;
+        pad.buttons |= PS5_VIRTUAL_BACK;
     }
+    ctx->touch_button = 0;
     pad.buttons &= ~PS5_PAD_BUTTON_TOUCH_PAD;
 
     const Uint32 changed = pad.buttons ^ ctx->last.buttons;

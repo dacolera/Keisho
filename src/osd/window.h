@@ -40,7 +40,7 @@ enum class GraphicsApi {
 };
 
 struct WindowConfig {
-    std::string title       = "Keisho";
+    std::string title       = "PSModelX";
     u32         width       = kModel2Width * 2;
     u32         height      = kModel2Height * 2;
     bool        fullscreen  = false;

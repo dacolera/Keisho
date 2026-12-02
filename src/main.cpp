@@ -338,7 +338,7 @@ void attach_windows_console()
 void print_usage()
 {
     std::printf(
-        "Keisho " SM2_VERSION " — Sega Model 1, 2 & 3 arcade emulator\n"
+        "PSModelX " SM2_VERSION " - Sega Model 1, 2 & 3 arcade emulator\n"
         "\n"
         "Usage: keisho [options] [rom.zip]\n"
         "\n"
@@ -1342,6 +1342,25 @@ int main(int argc, char** argv)
         options.config.model2_rom_dir = osd::ps5_default_rom_dir();
         options.config.model1_rom_dir.clear();
         options.config.model3_rom_dir.clear();
+        // Covers and bezels bundled beside the ROMs, read by absolute path from
+        // the package (/app0/artwork, /app0/bezels). Every generation shares the
+        // one folder; each looks its own games up by ROM name, so a single flat
+        // folder serves all three.
+        if (const std::string& inst = osd::ps5_install_dir(); !inst.empty()) {
+            std::error_code art_ec;
+            const std::string art = inst + "/artwork";
+            if (std::filesystem::is_directory(art, art_ec)) {
+                options.config.model1_artwork_dir = art;
+                options.config.model2_artwork_dir = art;
+                options.config.model3_artwork_dir = art;
+            }
+            const std::string bez = inst + "/bezels";
+            if (std::filesystem::is_directory(bez, art_ec)) {
+                options.config.model1_bezel_dir = bez;
+                options.config.model2_bezel_dir = bez;
+                options.config.model3_bezel_dir = bez;
+            }
+        }
         if (!options.given.render_scale) {
             options.config.render_scale = render::kMaxRenderScale;
         }
@@ -1359,7 +1378,7 @@ int main(int argc, char** argv)
     (void)parse_log_level(options.config.log_level, &level);
     log::set_level(level);
 
-    SM2_INFO("Keisho %s", SM2_VERSION);
+    SM2_INFO("PSModelX %s", SM2_VERSION);
 
     // Platform sockets, once (a no-op except on Windows). The process reclaims
     // them at exit, so the early-return paths below need no matching shutdown.
@@ -1951,7 +1970,7 @@ int main(int argc, char** argv)
         return the_cpu.faulted() ? 1 : exit_code_boot_test;
     }
 
-    SDL_SetAppMetadata("Keisho", SM2_VERSION, "keisho");
+    SDL_SetAppMetadata("PSModelX", SM2_VERSION, "keisho");
 
     if (!SDL_Init(0)) {
         SM2_ERROR("SDL_Init failed: %s", SDL_GetError());
@@ -1972,7 +1991,7 @@ int main(int argc, char** argv)
                                options.config.render_scale};
         };
         osd::WindowConfig window_config;
-        window_config.title      = std::string("Keisho ") + SM2_VERSION;
+        window_config.title      = std::string("PSModelX ") + SM2_VERSION;
         window_config.width      = options.config.window_width;
         window_config.height     = options.config.window_height;
 #if defined(__ANDROID__)
@@ -2775,10 +2794,10 @@ int main(int argc, char** argv)
             frame_times_ms.reserve(static_cast<usize>(options.duration_seconds) * 2000);
         }
 
-        // "Keisho — <game or 'no game'> [Vulkan|OpenGL|Software]", plus the
+        // "PSModelX - <game or 'no game'> [Vulkan|OpenGL|Software]", plus the
         // rate and pause state once the loop is running.
         const auto build_title = [&]() {
-            std::string title = std::string("Keisho — ")
+            std::string title = std::string("PSModelX - ")
                               + (loaded.has_value() ? loaded->game.title : "no game")
                               + (use_software_renderer
                                     ? " [Software]"
@@ -3063,12 +3082,15 @@ int main(int argc, char** argv)
             // The wheel's Menu-bound button toggles the overlay. Polled every frame
             // so it can also close the overlay once it has paused the game.
             if (input.menu_button_pressed() || pad_shortcuts.menu) {
-                gui.toggle();
+                gui.open_ingame_menu();
             }
+            // Service (a momentary pulse) and Test (held) from the pause menu reach
+            // the machine's operator port.
+            input.set_virtual_operator(gui.take_service_frame(), gui.operator_test());
 
             // Opening the overlay pauses the game; the manual pause holds
             // independently. Audio and the pacer follow on each transition.
-            const bool effective_pause = paused || gui.visible();
+            const bool effective_pause = paused || gui.visible() || gui.pause_menu_open();
             if (effective_pause != audio_paused_state) {
                 audio_paused_state = effective_pause;
                 audio.set_paused(effective_pause);

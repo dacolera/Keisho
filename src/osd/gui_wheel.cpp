@@ -364,9 +364,10 @@ void Gui::draw_picker_wheel(Config& config)
         const float wrap = 640.0f * u;
         const ImVec2 tsz = font->CalcTextSizeA(18.0f * u, FLT_MAX, wrap, msg);
         list->AddText(font, 18.0f * u, ImVec2(cx - tsz.x * 0.5f, oy + 330.0f * u), kInkSoft, msg, nullptr, wrap);
-        hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u,
-                  {{{Glyph::L1, Glyph::R1}, tr("System")}, {{Glyph::Triangle}, tr("Settings")},
-                   {{Glyph::Circle}, tr("Systems")}});
+        std::vector<pad::Hint> h = {{{Glyph::L1, Glyph::R1}, tr("System")}};
+        if (!m_roms_fixed) h.push_back({{Glyph::Triangle}, tr("Settings")});
+        h.push_back({{Glyph::Circle}, tr("Systems")});
+        hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u, h);
         ImGui::End();
         ImGui::PopStyleVar(2);
         return;
@@ -660,13 +661,13 @@ void Gui::draw_picker_wheel(Config& config)
         list->AddRectFilled(ImVec2(px - 15.0f * u, y - 5.0f * u), ImVec2(px + 15.0f * u, y + 5.0f * u),
                             ui::with_alpha(kAccent, hide), 5.0f * u);
 
-        hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u,
-                  {{{Glyph::LStick}, tr("Spin")},
-                   {{Glyph::DPad}, tr("Step")},
-                   {{Glyph::L1, Glyph::R1}, tr("System")},
-                   {{Glyph::Cross}, tr("Open")},
-                   {{Glyph::Triangle}, tr("Settings")},
-                   {{Glyph::Circle}, tr("Systems")}});
+        std::vector<pad::Hint> h = {{{Glyph::LStick}, tr("Spin")},
+                                    {{Glyph::DPad}, tr("Step")},
+                                    {{Glyph::L1, Glyph::R1}, tr("System")},
+                                    {{Glyph::Cross}, tr("Open")}};
+        if (!m_roms_fixed) h.push_back({{Glyph::Triangle}, tr("Settings")});
+        h.push_back({{Glyph::Circle}, tr("Systems")});
+        hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u, h);
     }
 
     // -- the details panel ------------------------------------------------------
@@ -1258,7 +1259,7 @@ void Gui::draw_system_wheel(Config& config)
     }
     std::vector<pad::Hint> hints = {{{Glyph::DPad}, tr("Choose")}, {{Glyph::Cross}, tr("Enter")}};
     if (!m_roms_fixed) hints.push_back({{Glyph::Square}, tr("Find ROMs")});
-    hints.push_back({{Glyph::Triangle}, tr("Settings")});
+    if (!m_roms_fixed) hints.push_back({{Glyph::Triangle}, tr("Settings")});
     hints.push_back({{Glyph::Circle}, tr("Quit")});
     hints_row(list, font, u, ox + 1216.0f * u, oy + 673.0f * u, hints);
     if (!no_games && !m_roms_fixed && (pressed(ImGuiKey_GamepadFaceLeft) || pressed(ImGuiKey_F3))) open_rom_search();
@@ -1286,8 +1287,8 @@ void Gui::draw_system_wheel(Config& config)
                           IM_COL32(0, 0, 0, static_cast<int>(90 * t)), 22.0f * u);
         fg->AddRectFilled(a, b, ui::with_alpha(kGlassFill, t), 22.0f * u);
         fg->AddRect(a, b, ui::with_alpha(kGlassEdge, t), 22.0f * u, 0, 1.2f * u);
-        spaced_text(fg, font, 13.0f * u, ImVec2(cx, a.y + 34.0f * u), ui::with_alpha(kGold, t), "KEISHO", 2.4f * u, true);
-        centred_text(fg, font, 30.0f * u, cx, a.y + 62.0f * u, ui::with_alpha(kInk, t), tr("Quit Keisho?"));
+        spaced_text(fg, font, 13.0f * u, ImVec2(cx, a.y + 34.0f * u), ui::with_alpha(kGold, t), "PSModelX", 2.4f * u, true);
+        centred_text(fg, font, 30.0f * u, cx, a.y + 62.0f * u, ui::with_alpha(kInk, t), tr("Quit PSModelX?"));
 #if defined(__PROSPERO__)
         const char* where = tr("You will return to the PS5 home screen.");
 #else

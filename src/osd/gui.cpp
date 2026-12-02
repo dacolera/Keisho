@@ -541,6 +541,13 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
     } else if (!m_picker_enabled) {
         m_popup_open = false;
     }
+
+    // The in-game pause menu (L3+R3): over the game, below the full settings.
+    if (m_pause_open && !m_visible && !m_picker_enabled && !m_load_error.has_value()) {
+        draw_pause_menu(config);
+    } else if (m_picker_enabled || m_load_error.has_value()) {
+        m_pause_open = false;
+    }
     if (m_was_visible && !m_visible) {
         m_flush_save = true;
     }
@@ -679,6 +686,97 @@ void Gui::escape()
     }
 }
 
+void Gui::draw_pause_menu(Config& config)
+{
+    static_cast<void>(config);
+    const ui::Palette&   p   = *m_palette;
+    const ImGuiViewport* vp  = ImGui::GetMainViewport();
+    const ImVec2         o   = vp->WorkPos;
+    const ImVec2         sz  = vp->WorkSize;
+    const float          u   = std::min(sz.y / 720.0f, sz.x / 1280.0f);
+    const float          cx  = o.x + sz.x * 0.5f;
+    ImFont*              font = ImGui::GetFont();
+
+    enum Action { AResume, ASave, ALoad, AService, ATest, ASettings, AExit };
+    struct Row {
+        std::string label;
+        Action      action;
+    };
+    std::vector<Row> rows;
+    rows.push_back({tr("Resume"), AResume});
+    rows.push_back({tr("Save state"), ASave});
+    rows.push_back({tr("Load state"), ALoad});
+    rows.push_back({tr("Service"), AService});
+    rows.push_back({std::string(tr("Test")) + (m_op_test ? "  (on)" : ""), ATest});
+    rows.push_back({tr("Settings"), ASettings});
+    rows.push_back({tr("Exit to game list"), AExit});
+    const int n = static_cast<int>(rows.size());
+    if (m_pause_sel >= n) m_pause_sel = 0;
+
+    const auto press = [](ImGuiKey a, ImGuiKey b) {
+        return ImGui::IsKeyPressed(a, false) || ImGui::IsKeyPressed(b, false);
+    };
+    if (press(ImGuiKey_GamepadDpadDown, ImGuiKey_DownArrow)) m_pause_sel = (m_pause_sel + 1) % n;
+    if (press(ImGuiKey_GamepadDpadUp, ImGuiKey_UpArrow)) m_pause_sel = (m_pause_sel + n - 1) % n;
+    if (press(ImGuiKey_GamepadFaceRight, ImGuiKey_Escape)) {
+        m_pause_open = false;
+        return;
+    }
+    if (press(ImGuiKey_GamepadFaceDown, ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)) {
+        switch (rows[static_cast<usize>(m_pause_sel)].action) {
+            case AResume: m_pause_open = false; break;
+            case ASave:
+                m_pending_state_request = StateRequest{StateRequest::Action::Save, "quick"};
+                m_pause_open            = false;
+                break;
+            case ALoad:
+                m_pending_state_request = StateRequest{StateRequest::Action::Load, "quick"};
+                m_pause_open            = false;
+                break;
+            case AService: m_service_pulse = 8; m_pause_open = false; break;  // one service credit
+            case ATest:    m_op_test = !m_op_test; m_pause_open = false; break;
+            case ASettings: m_visible = true; m_pause_open = false; break;
+            case AExit:
+                m_pending_return_to_picker = true;
+                m_service_pulse            = 0;
+                m_op_test                  = false;
+                m_pause_open               = false;
+                break;
+        }
+        return;
+    }
+
+    // A small centred panel over a dimmed game.
+    ImDrawList*  fg     = ImGui::GetForegroundDrawList();
+    const float  w      = 320.0f * u;
+    const float  rowh   = 44.0f * u;
+    const float  titleh = 52.0f * u;
+    const float  h      = titleh + static_cast<float>(n) * rowh + 16.0f * u;
+    const ImVec2 a(cx - w * 0.5f, o.y + sz.y * 0.5f - h * 0.5f);
+    const ImVec2 b(a.x + w, a.y + h);
+    fg->AddRectFilled(o, ImVec2(o.x + sz.x, o.y + sz.y), IM_COL32(0, 0, 0, 150));
+    fg->AddRectFilled(ImVec2(a.x + 6.0f * u, a.y + 10.0f * u), ImVec2(b.x + 6.0f * u, b.y + 12.0f * u),
+                      IM_COL32(0, 0, 0, 90), 18.0f * u);
+    fg->AddRectFilled(a, b, p.backdrop, 18.0f * u);
+    fg->AddRect(a, b, ui::with_alpha(p.edge, 0.9f), 18.0f * u, 0, 1.4f * u);
+    fg->AddText(font, 22.0f * u, ImVec2(a.x + 22.0f * u, a.y + 15.0f * u), p.accent, tr("Paused"));
+    float y = a.y + titleh;
+    for (int i = 0; i < n; ++i) {
+        const bool   on = i == m_pause_sel;
+        const ImVec2 ra(a.x + 10.0f * u, y + 3.0f * u);
+        const ImVec2 rb(b.x - 10.0f * u, y + rowh - 3.0f * u);
+        if (on) {
+            fg->AddRectFilled(ra, rb, ui::with_alpha(p.accent, 0.22f), 9.0f * u);
+            fg->AddRectFilled(ra, ImVec2(ra.x + 3.0f * u, rb.y), p.accent, 2.0f * u);
+        }
+        fg->AddText(font, 19.0f * u, ImVec2(a.x + 26.0f * u, y + (rowh - 19.0f * u) * 0.5f),
+                    on ? p.text : p.muted, rows[static_cast<usize>(i)].label.c_str());
+        y += rowh;
+    }
+    const char* hint = tr("Cross select   Circle close");
+    fg->AddText(font, 13.0f * u, ImVec2(a.x + 22.0f * u, b.y - 20.0f * u), p.faint, hint);
+}
+
 void Gui::draw_menu(Config& config, const std::vector<std::string>& gpu_names, Input* input,
                     float measured_hz)
 {
@@ -724,6 +822,12 @@ void Gui::draw_menu(Config& config, const std::vector<std::string>& gpu_names, I
     list->AddRectFilled(a, b, p.backdrop, round);
     list->AddRect(a, b, p.edge, round, 0, kit.stroke());
 
+    // A packaged build trims the settings to what makes sense on fixed hardware
+    // with bundled games: Display, Audio, Input. The rest (paths, link, states,
+    // hotkeys, system, about) are hidden, so only the first pages are reachable.
+    const int npages = m_roms_fixed ? (kPageInput + 1) : kPageCount;
+    if (m_page >= npages) m_page = 0;
+
     // Up and Down walk the rows in the order they are drawn, unless focus is
     // in a free row (the gamepad picture) or a list is open: there ImGui's
     // own movement applies. With nothing of ours focused, Down goes to the
@@ -749,7 +853,7 @@ void Gui::draw_menu(Config& config, const std::vector<std::string>& gpu_names, I
                     || ImGui::IsKeyPressed(k2, ImGuiInputFlags_Repeat, window_id);
             };
             const int before = m_page;
-            if (pressed(ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown)) m_page = std::min(m_page + 1, kPageCount - 1);
+            if (pressed(ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown)) m_page = std::min(m_page + 1, npages - 1);
             if (pressed(ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp)) m_page = std::max(m_page - 1, 0);
             if (m_page != before) {
                 m_nav.target_row = 0;
@@ -798,7 +902,7 @@ void Gui::draw_menu(Config& config, const std::vector<std::string>& gpu_names, I
         page_step = 1;
     }
     if (page_step != 0 && !m_popup_open) {
-        m_page = (m_page + page_step + kPageCount) % kPageCount;
+        m_page = (m_page + page_step + npages) % npages;
         m_nav.focused_row = -1;
         m_nav.target_row  = 0;
     }
@@ -913,7 +1017,7 @@ void Gui::draw_menu(Config& config, const std::vector<std::string>& gpu_names, I
                           ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar);
         kit.nav_row(false);
         ImDrawList* side_list = ImGui::GetWindowDrawList();
-        for (int i = 0; i < kPageCount; ++i) {
+        for (int i = 0; i < npages; ++i) {
             const bool   on = i == m_page;
             const ImVec2 ia(x, y + static_cast<float>(i) * (item_h + kit.px(4.0f)));
             const ImVec2 ib(ia.x + item_w, ia.y + item_h);
@@ -1923,12 +2027,12 @@ void Gui::page_about(ui::Kit& kit)
         // The name, large, in the accent; the strap line under it.
         const ImVec2 at   = ImGui::GetCursorScreenPos();
         const float  big  = ImGui::GetFontSize() * 2.0f;
-        list->AddText(ImGui::GetFont(), big, at, kit.palette().accent, "KEISHO");
+        list->AddText(ImGui::GetFont(), big, at, kit.palette().accent, "PSModelX");
         list->AddText(ImVec2(at.x + kit.px(2.0f), at.y + big + kit.px(4.0f)), kit.palette().muted,
                       tr("A Sega Model 1, 2 & 3 arcade emulator"));
         ImGui::Dummy(ImVec2(0.0f, big + ImGui::GetFontSize() + kit.px(8.0f)));
     }
-    kit.begin_group(tr("Keisho"));
+    kit.begin_group(tr("PSModelX"));
     kit.info(tr("Version"), nullptr, SM2_VERSION);
     kit.info(tr("Copyright"), nullptr, "2025+ Daniel Martin (dmanlfc)");
     kit.info(tr("Licence"), nullptr, tr("GPL-3.0-or-later with additional terms; see LICENSE and NOTICE."));
@@ -5307,6 +5411,9 @@ void Gui::enable_picker(std::vector<PickerEntry> entries, render::Backend* backe
     m_picker_enabled  = true;
     m_picker_selected = 0;
     m_picker_scroll   = 0.0f;
+    m_pause_open      = false;  // no pause menu or held operator carries to the list
+    m_service_pulse   = 0;
+    m_op_test         = false;
 
     // Return to the last-played game rather than the top of the list.
     if (!m_picker_last_launched.empty()) {
@@ -5411,7 +5518,7 @@ void Gui::draw_mobile_topbar(const ui::Palette& p, ui::Kit& kit, const Config& c
     list->AddRect(at, ImVec2(at.x + width, at.y + bar_h), p.edge, kit.px(8.0f), 0, kit.stroke());
 
     const float lx = at.x + kit.px(12.0f);
-    const std::string brand = "Keisho";
+    const std::string brand = "PSModelX";
     const std::string tag   = " · " + backend;
     const float brand_sz    = std::round(fsz * 1.05f);
     list->AddText(font, brand_sz, ImVec2(lx, at.y + kit.px(4.0f)), p.accent, brand.c_str());
@@ -5959,6 +6066,39 @@ void Gui::ensure_system_art()
     }
     for (usize i = 0; i < kStems.size(); ++i) {
         load(kStems[i], {".jpg", ".jpeg", ".png"}, &m_system_art[i]);
+    }
+}
+
+void Gui::ensure_boot_logo()
+{
+    if (m_boot_logo_tried || m_picker_backend == nullptr) {
+        return;
+    }
+    m_boot_logo_tried = true;
+    namespace fs = std::filesystem;
+    std::vector<fs::path> dirs;
+    const std::string config_file = config_path_shown(m_config_path);
+    if (!config_file.empty()) dirs.push_back(fs::path(config_file).parent_path() / "branding");
+    if (const fs::path fonts = i18n::fonts_dir(); !fonts.empty()) {
+        dirs.push_back(fonts.parent_path().parent_path() / "branding");
+    }
+    dirs.emplace_back("data/branding");
+#if defined(__PROSPERO__)
+    dirs.emplace_back("/app0/branding");
+#endif
+    for (const fs::path& dir : dirs) {
+        std::error_code ec;
+        const fs::path  candidate = dir / "boot_logo.png";
+        if (!fs::is_regular_file(candidate, ec)) continue;
+        int                        w = 0, h = 0;
+        std::vector<unsigned char> rgba;
+        if (decode_image_rgba(candidate.string(), &w, &h, &rgba) && w > 0 && h > 0) {
+            m_boot_logo.handle = m_picker_backend->create_texture(static_cast<u32>(w), static_cast<u32>(h), rgba.data());
+            m_boot_logo.w      = static_cast<float>(w);
+            m_boot_logo.h      = static_cast<float>(h);
+            SM2_INFO("gui: boot logo %s (%dx%d)", candidate.string().c_str(), w, h);
+            if (m_boot_logo.handle != 0) return;
+        }
     }
 }
 

@@ -1322,7 +1322,7 @@ bool Input::menu_button_pressed()
 
 Input::PadShortcuts Input::update_pad_shortcuts(bool enabled)
 {
-    enum : u8 { kA = 1, kX = 2, kY = 4, kStart = 8, kLB = 16, kDpadLeft = 32, kDpadRight = 64 };
+    enum : u8 { kA = 1, kX = 2, kY = 4, kStart = 8, kLB = 16, kDpadLeft = 32, kDpadRight = 64, kSticks = 128 };
 
     PadShortcuts out;
     for (Pad& pad : m_pads) {
@@ -1345,6 +1345,9 @@ Input::PadShortcuts Input::update_pad_shortcuts(bool enabled)
         down |= button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ? kLB : 0;
         down |= button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) ? kDpadLeft : 0;
         down |= button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) ? kDpadRight : 0;
+        // L3 and R3 together open the pause menu (RetroArch's chord): it needs no
+        // Guide, which the PS5 touchpad no longer stands in for.
+        down |= (button(SDL_GAMEPAD_BUTTON_LEFT_STICK) && button(SDL_GAMEPAD_BUTTON_RIGHT_STICK)) ? kSticks : 0;
 
         // Only a control pressed while Guide is down starts a shortcut, so a
         // direction already held for the game does not rewind on Guide.
@@ -1353,7 +1356,7 @@ Input::PadShortcuts Input::update_pad_shortcuts(bool enabled)
         pad.shortcut_claimed = static_cast<u8>((pad.shortcut_claimed | started) & down);
         pad.shortcut_down    = down;
 
-        out.menu         |= (started & kA) != 0;
+        out.menu         |= ((started & kA) != 0) || ((pressed & kSticks) != 0);
         out.save         |= (started & kX) != 0;
         out.load         |= (started & kY) != 0;
         out.exit         |= (started & kStart) != 0;

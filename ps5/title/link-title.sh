@@ -163,6 +163,10 @@ cp "$source_dir"/data/lang/*.ttf "$source_dir"/data/lang/OFL.txt "$title_dir/lan
 # when there are any.
 rm -rf "$title_dir/systems" && mkdir -p "$title_dir/systems"
 cp "$source_dir"/data/systems/*.jpg "$source_dir"/data/systems/*.png "$title_dir/systems/" 2>/dev/null || true
+# The boot splash lockup (data/branding/boot_logo.png): our own brand asset, so
+# it ships in the title (unlike the third-party covers and backdrops).
+rm -rf "$title_dir/branding" && mkdir -p "$title_dir/branding"
+cp "$source_dir"/data/branding/* "$title_dir/branding/" 2>/dev/null || true
 # The ELF CMake expects at <output>, for its own bookkeeping.
 cp "$work/llvm-pie.elf" "$out"
 echo "==> $(basename "$title_dir"): eboot.bin $(stat -c %s "$title_dir/eboot.bin") bytes in $title_dir" >&2
