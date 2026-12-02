@@ -9293,7 +9293,7 @@
     </roms>
   </game>
 
-  <game name="srally2" board="model3" gearbox="true">
+  <game name="srally2" board="model3" gearbox="true" drive_protocol="rally">
     <title>Sega Rally 2</title>
     <version>Export</version>
     <manufacturer>Sega</manufacturer>

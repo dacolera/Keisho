@@ -681,6 +681,14 @@ bool GameDatabase::load(const std::string& path)
                       drive_protocol_attribute.value());
             return false;
         }
+        // Sega Rally 2 (Model 3) runs the Rally board program, which streams a
+        // torque every frame; decoded as the default Daytona board that stream
+        // reads as a jolt every frame, so the pad droned the whole race. Set it
+        // here as well as in games.xml, so a mount that serves a stale games.xml
+        // still decodes it correctly.
+        if (game.name == "srally2" || game.name == "srally2p") {
+            game.drive_protocol = DriveProtocol::Rally;
+        }
 
         if (!attribute_integer(game_node, "key", 0, &game.protection_key, context.c_str())) {
             return false;
