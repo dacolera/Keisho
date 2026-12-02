@@ -86,6 +86,7 @@
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <set>
 #include <span>
@@ -2780,6 +2781,10 @@ int main(int argc, char** argv)
                                                               : "synchronous");
         }
         u64  last_title_ns      = SDL_GetTicksNS();
+        // Lowest audio queue depth seen within the current title-line second: a
+        // dip toward zero is an underrun, which is heard as stuttering audio even
+        // when the video looks smooth.
+        u32  min_queued_ms      = std::numeric_limits<u32>::max();
 
         // --duration's deadline, and the per-frame wall-clock cost for its
         // summary, measured start-to-start so it covers the whole loop.
@@ -3064,6 +3069,7 @@ int main(int argc, char** argv)
             // does not drift; the deadband stops it fighting the per-frame sawtooth.
             if (sound_board != nullptr && audio.active()) {
                 const s32 depth = static_cast<s32>(audio.queued_milliseconds());
+                min_queued_ms = std::min(min_queued_ms, static_cast<u32>(std::max(depth, 0)));
                 const s32 target = static_cast<s32>(osd::Audio::kTargetQueuedMilliseconds);
                 const s32 error = depth - target;
                 constexpr s32 kDeadbandMs = 15;
@@ -3997,13 +4003,26 @@ int main(int argc, char** argv)
             const u64 now = SDL_GetTicksNS();
             if (now - last_title_ns >= 1'000'000'000ULL) {
                 last_title_ns = now;
-                SM2_DEBUG("%.1f of %.2f Hz, %u polygon(s) in %u triangle(s), %u blank,"
-                          " %u frame(s) written off, %u ms of audio queued,"
-                          " %u voice(s)",
+                const u32 queued_now = audio.queued_milliseconds();
+                const u32 queued_low =
+                    min_queued_ms == std::numeric_limits<u32>::max() ? queued_now : min_queued_ms;
+                min_queued_ms = std::numeric_limits<u32>::max();
+                // A test build (SM2_APP_VARIANT) writes this at info level so it
+                // reaches the log file; the stable build keeps it at debug. The
+                // low-water audio queue tells an underrun (stutter) from the core
+                // simply running below full speed (measured below target Hz).
+#if defined(SM2_APP_VARIANT)
+                SM2_INFO(
+#else
+                SM2_DEBUG(
+#endif
+                          "%.1f of %.2f Hz, %u polygon(s) in %u triangle(s), %u blank,"
+                          " %u frame(s) written off, %u ms of audio queued"
+                          " (low %u ms), %u voice(s)",
                           pacer.measured_hz(), pacer.target_hz(),
                           backend->drawn_polygons(), backend->triangles(),
                           backend->blank_polygons(), frames_written_off,
-                          audio.queued_milliseconds(),
+                          queued_now, queued_low,
                           sound_board != nullptr ? sound_board->active_voices() : 0u);
 
                 window.set_title(build_title());

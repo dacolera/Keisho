@@ -33,6 +33,10 @@ constexpr const char* kFileName        = "keisho.ini";
 constexpr const char* kFiltersFileName = "filters.ini";
 #if defined(_WIN32) || defined(__APPLE__)
 constexpr const char* kDirName = "Keisho";
+#elif defined(SM2_APP_VARIANT)
+// A side-by-side test build keeps its config, log and saves apart from the
+// stable build's keisho directory.
+constexpr const char* kDirName = "keisho-" SM2_APP_VARIANT;
 #else
 constexpr const char* kDirName = "keisho";
 #endif

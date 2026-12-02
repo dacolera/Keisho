@@ -110,6 +110,12 @@ option(SM2_PS5_TITLE            "Build Keisho as a PS5 native title (Vulkan/RADV
 option(SM2_BUILD_OPENGL_DESKTOP "Build the OpenGL 4.3 core desktop backend" ${SM2_DEFAULT_GL_DESKTOP})
 option(SM2_BUILD_OPENGL_ES      "Build the OpenGL ES 3.1 backend (ARM)"    ${SM2_DEFAULT_GL_ES})
 
+# A build variant marker for side-by-side test builds (e.g. "x"). When set, the
+# config, log and save directory becomes keisho-<variant> instead of keisho, so
+# a test build does not share state with the stable one, and the per-second
+# performance line is written at info level so it reaches the log file.
+set(SM2_APP_VARIANT "" CACHE STRING "Build variant marker for side-by-side test builds (empty for the stable build)")
+
 # Per-device light guns on Linux via evdev and libudev: SDL merges all mice into
 # one pointer, so this is the only way to tell two guns apart. ON makes a missing
 # libudev an error. Windows uses Raw Input, which is always built.
@@ -164,6 +170,10 @@ endif()
 include(Optimization)
 include(CompilerWarnings)
 include(Dependencies)
+if(SM2_APP_VARIANT)
+    add_compile_definitions(SM2_APP_VARIANT="${SM2_APP_VARIANT}")
+    message(STATUS "Keisho build variant: ${SM2_APP_VARIANT} (state dir keisho-${SM2_APP_VARIANT})")
+endif()
 if(NOT SM2_CORE_ONLY AND SM2_NEEDS_SHADERS)
     include(EmbedShaders)
     add_subdirectory(shaders)
