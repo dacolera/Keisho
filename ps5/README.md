@@ -66,6 +66,32 @@ to see whether a new target holds full speed before anything else is ported.
    Settings > Paths) searches both and sets each system's folder. Settings,
    saves and `keisho.log` are in `/data/keisho/`.
 
+## Model 3 and the JIT (root)
+
+Model 1 and Model 2 run interpreted. Model 3 (PowerPC) needs the recompiling
+JIT, and the JIT needs executable memory, which on the PS5 means the process
+must be **root** (uid 0): `sceKernelJitCreateSharedMemory` fails without it.
+The signature authid is not enough; a cold boot with only kstuff and the
+Prospero manager in the autoload stays unprivileged, and Model 3 falls back to
+the interpreter (slow, but it still runs, with no crash).
+
+At startup the title asks the jailbreak for root by writing the request
+markers the resident helpers watch: `/download0/elevate_proc` (Lapy) and
+`/download0/etahen_jailbreak` (etaHEN, OnionHEN, the PS5SX2 Helper), then the
+command ports 9028 and 9069 last. One of these daemons has to be resident and
+watching, so the console needs it running before the title starts. Confirm in
+`/data/keisho/keisho.log`: `ps5: uid after elevation attempts: 0` means root,
+and the `no JIT authid` note is gone.
+
+**Tip: elevate on a cold boot, no PS5SX2.** The simplest resident answerer is
+the **PS5SX2 Helper** (`PS5SXHelper.elf`, based on OnionHEN), which ships in
+the PS5SX2 release and sits next to its `eboot.bin` on the console. Put that
+ELF in your payload autoload, beside kstuff and the Prospero manager, and it
+loads at boot; the title is then elevated the first time it opens, with no need
+to launch PS5SX2 first. Without it, open PS5SX2 once per boot: its helper stays
+resident and elevates the title afterwards. The title id `PPSA99640` must be in
+the helper's `/data/whitelist.txt`.
+
 ## Packaging as a self-contained fPKG
 
 The title can instead be built as one `.pkg` that kstuff installs and that
