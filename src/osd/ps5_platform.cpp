@@ -26,9 +26,17 @@
 #include <vector>
 
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <sys/types.h>
 #include <unistd.h>
+
+#if defined(SM2_PS5_TITLE)
+#  include <arpa/inet.h>
+#  include <fcntl.h>
+#  include <netinet/in.h>
+#  include <sys/socket.h>
+#endif
 
 namespace sm2::osd {
 namespace {
@@ -67,10 +75,127 @@ void note(const std::string& line)
     return std::filesystem::is_regular_file(dir / "games.xml", error);
 }
 
+#if defined(SM2_PS5_TITLE)
+// JIT on a PS5 title needs the process to be root; signing/authid does not grant
+// it. Heavy homebrew (e.g. PS5SX2) asks the jailbreak to elevate at runtime. We
+// replicate that: a jailbreak "Hijacker" service on 127.0.0.1:9028/9069, then
+// the etaHEN marker file. The JIT's own executable_works() probe is the real
+// confirmation; this only makes the privilege available.
+struct HijackerCommand {
+    std::int32_t magic;
+    std::int32_t cmd;
+    std::int32_t pid;
+    std::int32_t ret;
+    char         msg1[0x500];
+    char         msg2[0x500];
+};
+
+[[nodiscard]] bool elevate_via_port(int port)
+{
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        return false;
+    }
+    sockaddr_in addr{};
+    addr.sin_family      = AF_INET;
+    addr.sin_port        = htons(static_cast<std::uint16_t>(port));
+    addr.sin_addr.s_addr = htonl(0x7F000001u);
+    bool ok = false;
+    if (connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+        HijackerCommand cmd{};
+        cmd.magic = static_cast<std::int32_t>(0xDEADBEEF);
+        cmd.cmd   = 5;  // JAILBREAK
+        cmd.pid   = getpid();
+        cmd.ret   = -1337;
+        if (send(fd, &cmd, sizeof(cmd), 0) == static_cast<ssize_t>(sizeof(cmd))) {
+            std::size_t got = 0;
+            char*       p   = reinterpret_cast<char*>(&cmd);
+            while (got < sizeof(cmd)) {
+                const ssize_t n = recv(fd, p + got, sizeof(cmd) - got, 0);
+                if (n <= 0) break;
+                got += static_cast<std::size_t>(n);
+            }
+            ok = got == sizeof(cmd) && (cmd.ret == 0 || cmd.ret == -1337);
+        }
+    }
+    close(fd);
+    return ok;
+}
+
+[[nodiscard]] bool elevate_via_etahen(int consume_ms, int grace_ms)
+{
+    const char* staged = "/download0/etahen_jailbreak.tmp";
+    const char* req    = "/download0/etahen_jailbreak";
+    unlink(staged);
+    unlink(req);
+    const int fd = open(staged, O_WRONLY | O_CREAT | O_EXCL, 0666);
+    if (fd < 0) {
+        return false;
+    }
+    char      body[64];
+    const int len = std::snprintf(body, sizeof body, "{\"PID\":%d}\n", getpid());
+    if (len > 0) {
+        static_cast<void>(write(fd, body, static_cast<std::size_t>(len)));
+    }
+    fsync(fd);
+    close(fd);
+    if (rename(staged, req) != 0) {
+        unlink(staged);
+        return false;
+    }
+    bool taken  = false;
+    int  waited = 0;
+    while (waited < consume_ms) {
+        if (geteuid() == 0) return true;
+        if (access(req, F_OK) == -1 && errno == ENOENT) { taken = true; break; }
+        usleep(16667);
+        waited += 17;
+    }
+    if (!taken) {
+        unlink(req);
+        return false;
+    }
+    waited = 0;
+    while (waited < grace_ms) {
+        if (geteuid() == 0) return true;
+        usleep(16667);
+        waited += 17;
+    }
+    return false;
+}
+
+// Ask the jailbreak to make this process root, so the JIT can map executable
+// memory. Best effort: the JIT probe later is what decides.
+void ps5_elevate()
+{
+    if (geteuid() == 0) {
+        note("ps5: already root (uid 0); JIT available");
+        return;
+    }
+    for (const int port : {9028, 9069}) {
+        const bool replied = elevate_via_port(port);
+        if (replied || geteuid() == 0) {
+            note("ps5: elevation port " + std::to_string(port)
+                 + (geteuid() == 0 ? ": root" : (replied ? ": replied, not root" : "")));
+        }
+        if (geteuid() == 0) return;
+    }
+    if (elevate_via_etahen(1200, 4000)) {
+        note("ps5: elevation via etaHEN marker");
+    }
+    note("ps5: uid after elevation attempts: " + std::to_string(geteuid()));
+}
+#endif  // SM2_PS5_TITLE
+
 }  // namespace
 
 void ps5_prepare_environment(const char* argv0)
 {
+#if defined(SM2_PS5_TITLE)
+    // Before anything: ask the jailbreak to elevate us, so the Model 3 PowerPC
+    // JIT can map executable memory. Harmless when it cannot (interpreter stays).
+    ps5_elevate();
+#endif
     // Where writable data goes. Installed as a ShadowMountPlus folder, /data
     // is mounted into the sandbox and holds config, saves and ROMs. Installed
     // as a package the title is confined, /data is not there, and it keeps its

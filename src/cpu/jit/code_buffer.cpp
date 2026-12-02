@@ -22,6 +22,11 @@
 #include <cstdint>
 #include <cstring>
 
+#if defined(__PROSPERO__)
+#  include <csetjmp>
+#  include <csignal>
+#endif
+
 #if defined(_WIN32)
 #  include <windows.h>
 #else
@@ -112,7 +117,9 @@ bool CodeBuffer::init(usize size, bool force_toggle)
     size             = (size + page - 1) & ~(page - 1);
 
     bool mapped = false;
-#if defined(__linux__) && defined(__aarch64__)
+#if defined(__PROSPERO__)
+    if (!force_toggle) mapped = map_ps5_jit(size);
+#elif defined(__linux__) && defined(__aarch64__)
     if (!force_toggle) mapped = map_dual(size);
 #else
     (void)force_toggle;
@@ -130,6 +137,13 @@ bool CodeBuffer::init(usize size, bool force_toggle)
     m_used       = 0;
     m_persistent = 0;
     m_rw_delta   = m_rw - m_exec;
+#if defined(__PROSPERO__)
+    if (!executable_works()) {
+        SM2_WARN("jit: mapped memory is not executable here (no JIT authid); using the interpreter");
+        release();
+        return false;
+    }
+#endif
     SM2_DEBUG("jit: %zu MiB code buffer at %p (%s, %s the program's code)", size >> 20,
               static_cast<void*>(m_exec),
               m_protection == Protection::MapJit        ? "MAP_JIT"
@@ -180,6 +194,120 @@ bool CodeBuffer::map_dual(usize size)
     return false;
 #endif
 }
+
+#if defined(__PROSPERO__)
+// The PS5 kernel enforces W^X: a signed title cannot map anonymous memory
+// executable, so map_rwx and the mprotect toggle both fail. The jailbreak's JIT
+// shared memory gives real executable memory the same way Linux's memfd does
+// (map_dual above): one object, mapped once read+execute and once read+write,
+// with the writes going to the RW view and execution to the RX view. It needs
+// the process to hold JIT privilege (authid); without it the create call fails
+// and init() falls back to map_rwx/map_single, and then to the interpreter.
+extern "C" {
+int sceKernelJitCreateSharedMemory(const char* name, size_t length, int max_protection, int* fd);
+int sceKernelJitCreateAliasOfSharedMemory(int fd, int max_protection, int* alias_fd);
+}
+
+bool CodeBuffer::map_ps5_jit(usize size)
+{
+    constexpr int kCpuRead  = 0x01;
+    constexpr int kCpuWrite = 0x02;
+    constexpr int kCpuExec  = 0x04;
+
+    int exec_fd = -1;
+    if (sceKernelJitCreateSharedMemory("keisho-jit", size, kCpuRead | kCpuWrite | kCpuExec, &exec_fd) != 0
+        || exec_fd < 0) {
+        return false;
+    }
+    int rw_fd = -1;
+    if (sceKernelJitCreateAliasOfSharedMemory(exec_fd, kCpuRead | kCpuWrite, &rw_fd) != 0 || rw_fd < 0) {
+        close(exec_fd);
+        return false;
+    }
+    // The RX view, placed near the program's code so generated calls to the C++
+    // helpers are in direct-CALL range; otherwise anywhere the kernel gives.
+    void* rx = nullptr;
+    for_each_hint(size, [&](void* hint) {
+        void* p = mmap(hint, size, PROT_READ | PROT_EXEC, MAP_SHARED, exec_fd, 0);
+        if (p == MAP_FAILED) return false;
+        if (near_program(p, size)) {
+            rx = p;
+            return true;
+        }
+        munmap(p, size);
+        return false;
+    });
+    if (rx == nullptr) {
+        void* p = mmap(nullptr, size, PROT_READ | PROT_EXEC, MAP_SHARED, exec_fd, 0);
+        if (p != MAP_FAILED) rx = p;
+    }
+    void* rw = rx != nullptr ? mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, rw_fd, 0) : MAP_FAILED;
+    if (rx == nullptr || rw == MAP_FAILED) {
+        if (rx != nullptr) munmap(rx, size);
+        close(exec_fd);
+        close(rw_fd);
+        return false;
+    }
+    m_exec       = static_cast<u8*>(rx);
+    m_rw         = static_cast<u8*>(rw);
+    m_fd         = exec_fd;
+    m_fd2        = rw_fd;
+    m_protection = Protection::DualMapping;
+    return true;
+}
+
+namespace {
+sigjmp_buf    g_probe_jmp;
+volatile bool g_probe_active = false;
+void probe_fault_handler(int sig)
+{
+    static_cast<void>(sig);
+    if (g_probe_active) siglongjmp(g_probe_jmp, 1);
+}
+}  // namespace
+
+bool CodeBuffer::executable_works()
+{
+    if (m_exec == nullptr || m_rw == nullptr || m_size < 8) {
+        return false;
+    }
+    // "mov eax, 0x5A ; ret": written through the RW view, called at the exec
+    // view. If the exec view is not really executable, the call faults and the
+    // handler jumps us back with ok still false.
+    static const unsigned char kProbe[] = {0xB8, 0x5A, 0x00, 0x00, 0x00, 0xC3};
+    {
+        WriteScope ws(*this);
+        std::memcpy(m_rw, kProbe, sizeof kProbe);
+    }
+    flush_icache(m_exec, sizeof kProbe);
+
+    struct sigaction act{};
+    struct sigaction old_segv{};
+    struct sigaction old_bus{};
+    struct sigaction old_ill{};
+    act.sa_handler = probe_fault_handler;
+    sigemptyset(&act.sa_mask);
+    act.sa_flags = 0;
+    sigaction(SIGSEGV, &act, &old_segv);
+    sigaction(SIGBUS, &act, &old_bus);
+    sigaction(SIGILL, &act, &old_ill);
+
+    bool ok         = false;
+    g_probe_active  = true;
+    if (sigsetjmp(g_probe_jmp, 1) == 0) {
+        int (*fn)() = reinterpret_cast<int (*)()>(m_exec);
+        ok          = (fn() == 0x5A);
+    }
+    g_probe_active = false;
+
+    sigaction(SIGSEGV, &old_segv, nullptr);
+    sigaction(SIGBUS, &old_bus, nullptr);
+    sigaction(SIGILL, &old_ill, nullptr);
+
+    m_used = 0;  // forget the probe bytes; real code starts at the top
+    return ok;
+}
+#endif
 
 bool CodeBuffer::map_rwx(usize size)
 {
@@ -244,7 +372,10 @@ bool CodeBuffer::map_single(usize size)
     m_rw         = m_exec;
     m_protection = Protection::Toggle;
     m_size       = size;
-    set_executable(true);
+    if (!set_executable(true)) {
+        release();
+        return false;
+    }
     return true;
 #else
 #  if SM2_JIT_MAP_JIT
@@ -277,7 +408,14 @@ bool CodeBuffer::map_single(usize size)
     m_protection = Protection::MapJit;
 #  else
     m_protection = Protection::Toggle;
-    set_executable(true);
+    // On a platform that refuses to make anonymous memory executable (a signed
+    // PS5 title under W^X, when the JIT shared memory path also failed), this is
+    // where it shows: fail honestly so create_jit_x64() returns null and the
+    // PowerPC core runs the interpreter instead of jumping into dead memory.
+    if (!set_executable(true)) {
+        release();
+        return false;
+    }
 #  endif
     return true;
 #endif
@@ -292,11 +430,13 @@ void CodeBuffer::release()
     munmap(m_exec, m_size);
     if (m_rw != m_exec) munmap(m_rw, m_size);
     if (m_fd >= 0) close(m_fd);
+    if (m_fd2 >= 0) close(m_fd2);
 #endif
     m_exec        = nullptr;
     m_rw          = nullptr;
     m_rw_delta    = 0;
     m_fd          = -1;
+    m_fd2         = -1;
     m_size        = 0;
     m_used        = 0;
     m_persistent  = 0;
@@ -304,18 +444,21 @@ void CodeBuffer::release()
     m_protection  = Protection::None;
 }
 
-void CodeBuffer::set_executable(bool executable)
+bool CodeBuffer::set_executable(bool executable)
 {
 #if defined(_WIN32)
     DWORD old = 0;
     if (!VirtualProtect(m_exec, m_size, executable ? PAGE_EXECUTE_READ : PAGE_READWRITE, &old)) {
         SM2_ERROR("jit: VirtualProtect failed (%lu)", GetLastError());
+        return false;
     }
 #else
     if (mprotect(m_exec, m_size, executable ? (PROT_READ | PROT_EXEC) : (PROT_READ | PROT_WRITE)) != 0) {
         SM2_ERROR("jit: mprotect failed");
+        return false;
     }
 #endif
+    return true;
 }
 
 void CodeBuffer::begin_write()

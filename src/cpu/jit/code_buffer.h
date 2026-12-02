@@ -128,9 +128,20 @@ public:
 
 private:
     bool map_dual(usize size);
+#if defined(__PROSPERO__)
+    bool map_ps5_jit(usize size);
+#endif
     bool map_rwx(usize size);
     bool map_single(usize size);
-    void set_executable(bool executable);
+    bool set_executable(bool executable);
+#if defined(__PROSPERO__)
+    /// Write a tiny stub and call it under a fault handler: true only if the
+    /// mapped memory really executes. On a PS5 title the JIT shared memory can
+    /// map without error yet still not be executable (the process lacks the JIT
+    /// authid); this is the only honest way to tell, so the caller can fall back
+    /// to the interpreter instead of jumping into dead memory.
+    bool executable_works();
+#endif
 
     u8*        m_exec       = nullptr;
     u8*        m_rw         = nullptr;  ///< Same as m_exec unless dual-mapped.
@@ -141,6 +152,7 @@ private:
     Protection m_protection = Protection::None;
     int        m_write_depth = 0;  ///< Toggle mode only (MapJit is per thread).
     int        m_fd          = -1;
+    int        m_fd2         = -1;  ///< Second handle (PS5 JIT dual map: the RW alias).
 };
 
 }  // namespace sm2::cpu::jit

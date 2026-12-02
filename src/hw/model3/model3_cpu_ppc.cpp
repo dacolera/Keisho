@@ -19,6 +19,8 @@
 #include "cpu/ppc/ppc.h"
 #include "hw/model3/ports.h"
 
+#include <cstdlib>
+
 namespace sm2::hw::model3 {
 namespace {
 
@@ -28,7 +30,10 @@ public:
               cpu::ppc::PpcBus& bus) override
     {
         m_ppc.init(config, pages, bus);
-        m_ppc.set_exec_mode(cpu::ppc::ExecMode::Jit);
+        // JIT by default; KEISHO_PPC_INTERP forces the interpreter, to measure the
+        // core as the PS5 runs it today (no executable memory there for the JIT).
+        const bool interp = std::getenv("KEISHO_PPC_INTERP") != nullptr;
+        m_ppc.set_exec_mode(interp ? cpu::ppc::ExecMode::Interpreter : cpu::ppc::ExecMode::Jit);
     }
     void reset() override { m_ppc.reset(); }
     s64  run(s64 cycles) override { return m_ppc.run(cycles); }
