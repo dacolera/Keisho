@@ -4022,18 +4022,19 @@ int main(int argc, char** argv)
                 // low-water audio queue tells an underrun (stutter) from the core
                 // simply running below full speed (measured below target Hz).
 #if defined(SM2_APP_VARIANT)
-                SM2_INFO(
+#  define SM2_PERF_LINE SM2_INFO
 #else
-                SM2_DEBUG(
+#  define SM2_PERF_LINE SM2_DEBUG
 #endif
-                          "%.1f of %.2f Hz, %u polygon(s) in %u triangle(s), %u blank,"
-                          " %u frame(s) written off, %u ms of audio queued"
-                          " (low %u ms), %u voice(s)",
-                          pacer.measured_hz(), pacer.target_hz(),
-                          backend->drawn_polygons(), backend->triangles(),
-                          backend->blank_polygons(), frames_written_off,
-                          queued_now, queued_low,
-                          sound_board != nullptr ? sound_board->active_voices() : 0u);
+                SM2_PERF_LINE("%.1f of %.2f Hz, %u polygon(s) in %u triangle(s), %u blank,"
+                              " %u frame(s) written off, %u ms of audio queued"
+                              " (low %u ms), %u voice(s)",
+                              pacer.measured_hz(), pacer.target_hz(),
+                              backend->drawn_polygons(), backend->triangles(),
+                              backend->blank_polygons(), frames_written_off,
+                              queued_now, queued_low,
+                              sound_board != nullptr ? sound_board->active_voices() : 0u);
+#undef SM2_PERF_LINE
 
                 window.set_title(build_title());
             }
