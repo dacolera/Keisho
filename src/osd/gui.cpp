@@ -518,7 +518,7 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
     const bool bezel_window_ok = fullscreen;
 #endif
     if (config.bezel && bezel_window_ok && !m_current_game.empty() && !m_picker_enabled
-        && m_present_aspect != AspectMode::Widescreen && m_present_aspect != AspectMode::Stretch) {
+        && !is_widescreen(m_present_aspect) && m_present_aspect != AspectMode::Stretch) {
         draw_bezel(config);
     }
 
@@ -1276,8 +1276,10 @@ void Gui::page_display(ui::Kit& kit, Config& config, const std::vector<std::stri
         }
     }
     if (!m_roms_fixed) {
-        static constexpr std::array<const char*, 4> kAspects = {N_("4:3"), N_("Square pixels"), N_("16:9"), N_("Stretch")};
-        int aspect = std::clamp(static_cast<int>(config.aspect_mode), 0, 3);
+        // In AspectMode's order: 16:10 is the last of them.
+        static constexpr std::array<const char*, 5> kAspects = {N_("4:3"), N_("Square pixels"), N_("16:9"), N_("Stretch"),
+                                                                N_("16:10")};
+        int aspect = std::clamp(static_cast<int>(config.aspect_mode), 0, 4);
         kit.tip(tr("4:3 is the arcade monitor's shape. Square pixels shows the raw 496x384, slightly narrow. "
                    "16:9 draws the 3D wider with the 2D in the middle (GPU renderers). Stretch fills the window."));
         if (kit.choice(tr("Aspect"), tr("The shape the picture is shown at."), tr_all(kAspects), aspect)) {

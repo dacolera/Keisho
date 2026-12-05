@@ -129,6 +129,10 @@ constexpr u32 kMaxRenderScale = 8;
         *out = AspectMode::Widescreen;
         return true;
     }
+    if (text == "16:10" || text == "16-10" || text == "8:5") {
+        *out = AspectMode::Widescreen1610;
+        return true;
+    }
     return false;
 }
 
@@ -139,6 +143,7 @@ constexpr u32 kMaxRenderScale = 8;
         case AspectMode::SquarePixel: return "square";
         case AspectMode::Widescreen:  return "16:9";
         case AspectMode::Stretch:     return "stretch";
+        case AspectMode::Widescreen1610: return "16:10";
     }
     return "4:3";
 }

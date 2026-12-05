@@ -43,7 +43,16 @@ enum class ScalingMethod : u32 { Nearest, Bilinear, SharpBilinear, Integer };
 ///   SquarePixel -- the raw 496x384 (1.29:1); square pixels, slightly narrow.
 ///   Widescreen  -- 16:9: the 3D drawn wider, the 2D kept at 4:3 in the middle.
 ///   Stretch     -- fill the whole window, ignore aspect (no bars).
-enum class AspectMode : u32 { FourThree, SquarePixel, Widescreen, Stretch };
+///   Widescreen1610 -- 16:10, widened the way 16:9 is, by fewer columns; fills
+///                     a 16:10 panel (a Steam Deck's 1280x800) with no bars.
+/// New modes go at the end: the values are stored by index in places.
+enum class AspectMode : u32 { FourThree, SquarePixel, Widescreen, Stretch, Widescreen1610 };
+
+/// Whether `mode` draws the 3D wider than the game's own 4:3 screen.
+[[nodiscard]] constexpr bool is_widescreen(AspectMode mode)
+{
+    return mode == AspectMode::Widescreen || mode == AspectMode::Widescreen1610;
+}
 
 /// 3D texture filtering. Faithful is the hardware-accurate in-shader filtering;
 /// Anisotropic sharpens obliquely-viewed surfaces. GPU-gated; falls back to

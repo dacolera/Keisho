@@ -2788,7 +2788,7 @@ int main(int argc, char** argv)
             return (!use_software_renderer || machine_m3 != nullptr) && backend->capabilities().widescreen;
         };
         const auto shown_aspect = [&]() {
-            return options.config.aspect_mode == AspectMode::Widescreen && !can_widen()
+            return is_widescreen(options.config.aspect_mode) && !can_widen()
                        ? AspectMode::FourThree
                        : options.config.aspect_mode;
         };
@@ -3274,8 +3274,7 @@ int main(int argc, char** argv)
                     machine_m3->sound()->set_music_volume(options.config.music_volume);
                 }
                 if (machine_m3) {
-                    const u32 columns =
-                        shown_aspect() == AspectMode::Widescreen ? render::kWideColumns : 0;
+                    const u32 columns = render::wide_columns(shown_aspect());
                     const rom::SideFill fill = loaded->game.side_fill;
                     const bool widen = columns != 0 && fill != rom::SideFill::Pillarbox;
                     input.set_widescreen(columns);
@@ -3287,8 +3286,7 @@ int main(int argc, char** argv)
                 if (machine_iface) {
                     // The geometry engine and the backend must agree on the
                     // width for the frame run_frame() builds.
-                    const u32 columns =
-                        shown_aspect() == AspectMode::Widescreen ? render::kWideColumns : 0;
+                    const u32 columns = render::wide_columns(shown_aspect());
                     // A frame whose 3D stays inside the 4:3 screen is a 2D one
                     // (a title, a menu with a model on it): plain side bars.
                     const float right       = static_cast<float>(columns + render::kNativeWidth);

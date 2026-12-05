@@ -99,6 +99,17 @@ constexpr u32 kNativeHeight = 384;
 /// which at the arcade's pixel shape is 16:9.
 constexpr u32 kWideColumns = 83;
 
+/// The same for 16:10: 496 + 2 * 50 = 596, which is 16:10 to within a pixel.
+constexpr u32 kWideColumns1610 = 50;
+
+/// The columns `mode` adds on each side: none unless it is a widescreen one.
+[[nodiscard]] constexpr u32 wide_columns(AspectMode mode)
+{
+    return mode == AspectMode::Widescreen       ? kWideColumns
+         : mode == AspectMode::Widescreen1610 ? kWideColumns1610
+                                              : 0u;
+}
+
 /// The native frame's width with `columns` added on each side.
 [[nodiscard]] constexpr u32 frame_width(u32 columns) { return kNativeWidth + 2 * columns; }
 

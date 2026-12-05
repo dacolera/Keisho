@@ -286,8 +286,9 @@ Letterbox compute_letterbox(u32           window_width,
         const float ratio = aspect == AspectMode::SquarePixel
                                 ? static_cast<float>(kNativeWidth)
                                       / static_cast<float>(kNativeHeight)
-                            : aspect == AspectMode::Widescreen ? 16.0F / 9.0F
-                                                               : kDisplayAspect;
+                            : aspect == AspectMode::Widescreen     ? 16.0F / 9.0F
+                            : aspect == AspectMode::Widescreen1610 ? 16.0F / 10.0F
+                                                                   : kDisplayAspect;
         target_width  = width;
         target_height = width / ratio;
         if (target_height > height) {
@@ -322,9 +323,9 @@ Letterbox compute_game_rect(u32 window_width, u32 window_height, AspectMode aspe
                             ScalingMethod method, PictureArea area)
 {
     Letterbox box = compute_letterbox(window_width, window_height, aspect, method, area);
-    if (aspect == AspectMode::Widescreen) {
+    if (is_widescreen(aspect)) {
         const float inner = box.width * static_cast<float>(kNativeWidth)
-                          / static_cast<float>(frame_width(kWideColumns));
+                          / static_cast<float>(frame_width(wide_columns(aspect)));
         box.x += (box.width - inner) * 0.5F;
         box.width = inner;
     }
