@@ -16,6 +16,7 @@
 //
 #pragma once
 
+#include "core/brand.h"
 #include "core/types.h"
 
 #include <string>
@@ -40,7 +41,7 @@ enum class GraphicsApi {
 };
 
 struct WindowConfig {
-    std::string title       = "PSModelX";
+    std::string title       = SM2_BRAND;
     u32         width       = kModel2Width * 2;
     u32         height      = kModel2Height * 2;
     bool        fullscreen  = false;
