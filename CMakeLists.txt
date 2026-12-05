@@ -92,6 +92,11 @@ else()
     set(SM2_DEFAULT_GL_DESKTOP ON)
     set(SM2_DEFAULT_GL_ES      OFF)
 endif()
+# The name the build shows (splash, window title, menus). Each port has its
+# own: PSModelX on the PS5, ModelDeckX on the Steam Deck.
+set(SM2_BRAND_NAME "PSModelX" CACHE STRING "Name shown by this build")
+add_compile_definitions(SM2_BRAND="${SM2_BRAND_NAME}")
+
 # Core only: the emulated machines and a headless benchmark, without SDL, the
 # GUI, shaders or any GPU backend. Used to bring Keisho up on targets that have
 # none of those yet, such as a jailbroken PS5 (see ps5/).

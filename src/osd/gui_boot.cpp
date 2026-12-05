@@ -24,6 +24,8 @@
 
 #include "osd/gui.h"
 
+#include "core/brand.h"
+
 #include "osd/i18n.h"
 #include "osd/ui/theme.h"
 
@@ -195,7 +197,7 @@ void Gui::draw_launch_sequence(Config& config)
                        p0, p1, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f),
                        IM_COL32(255, 255, 255, static_cast<int>(255 * alpha)));
     } else {
-        const char*  title = "PSModelX";
+        const char*  title = SM2_BRAND;
         const float  size  = 108.0f * u;
         const ImVec2 tsz   = font->CalcTextSizeA(size, FLT_MAX, 0.0f, title);
         list->AddText(font, size, ImVec2(cx - tsz.x * 0.5f, oy + 210.0f * u), ui::with_alpha(kGoldLight, alpha), title);
@@ -218,7 +220,7 @@ void Gui::draw_launch_sequence(Config& config)
         char version[64];
         std::snprintf(version, sizeof version, "v%s", SM2_VERSION);
         list->AddText(font, 13.0f * u, ImVec2(o.x + 64.0f * u, o.y + sz.y - 52.0f * u), ui::with_alpha(kInkFaint, alpha), version);
-        const char* credit = "PSModelX (c) 2026+ Dacolera, powered by Keisho (GPL-3.0)";
+        const char* credit = SM2_BRAND " (c) 2026+ Dacolera, powered by Keisho (GPL-3.0)";
         const ImVec2 csz = font->CalcTextSizeA(13.0f * u, FLT_MAX, 0.0f, credit);
         list->AddText(font, 13.0f * u, ImVec2(o.x + sz.x - 64.0f * u - csz.x, o.y + sz.y - 52.0f * u),
                       ui::with_alpha(kInkFaint, alpha), credit);

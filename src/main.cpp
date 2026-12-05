@@ -19,6 +19,7 @@
 // the configuration file first and the command line second, so a flag always wins
 // over a file.
 
+#include "core/brand.h"
 #include "core/config.h"
 #include "core/log.h"
 #include "core/net.h"
@@ -339,7 +340,7 @@ void attach_windows_console()
 void print_usage()
 {
     std::printf(
-        "PSModelX " SM2_VERSION " - Sega Model 1, 2 & 3 arcade emulator\n"
+        SM2_BRAND " " SM2_VERSION " - Sega Model 1, 2 & 3 arcade emulator\n"
         "\n"
         "Usage: keisho [options] [rom.zip]\n"
         "\n"
@@ -1401,7 +1402,7 @@ int main(int argc, char** argv)
     (void)parse_log_level(options.config.log_level, &level);
     log::set_level(level);
 
-    SM2_INFO("PSModelX %s", SM2_VERSION);
+    SM2_INFO(SM2_BRAND " %s", SM2_VERSION);
 
     // Platform sockets, once (a no-op except on Windows). The process reclaims
     // them at exit, so the early-return paths below need no matching shutdown.
@@ -1993,7 +1994,7 @@ int main(int argc, char** argv)
         return the_cpu.faulted() ? 1 : exit_code_boot_test;
     }
 
-    SDL_SetAppMetadata("PSModelX", SM2_VERSION, "keisho");
+    SDL_SetAppMetadata(SM2_BRAND, SM2_VERSION, "keisho");
 
     if (!SDL_Init(0)) {
         SM2_ERROR("SDL_Init failed: %s", SDL_GetError());
@@ -2014,7 +2015,7 @@ int main(int argc, char** argv)
                                options.config.render_scale};
         };
         osd::WindowConfig window_config;
-        window_config.title      = std::string("PSModelX ") + SM2_VERSION;
+        window_config.title      = std::string(SM2_BRAND " ") + SM2_VERSION;
         window_config.width      = options.config.window_width;
         window_config.height     = options.config.window_height;
 #if defined(__ANDROID__)
@@ -2788,7 +2789,7 @@ int main(int argc, char** argv)
             return (!use_software_renderer || machine_m3 != nullptr) && backend->capabilities().widescreen;
         };
         const auto shown_aspect = [&]() {
-            return options.config.aspect_mode == AspectMode::Widescreen && !can_widen()
+            return is_widescreen(options.config.aspect_mode) && !can_widen()
                        ? AspectMode::FourThree
                        : options.config.aspect_mode;
         };
@@ -2824,7 +2825,7 @@ int main(int argc, char** argv)
         // "PSModelX - <game or 'no game'> [Vulkan|OpenGL|Software]", plus the
         // rate and pause state once the loop is running.
         const auto build_title = [&]() {
-            std::string title = std::string("PSModelX - ")
+            std::string title = std::string(SM2_BRAND " - ")
                               + (loaded.has_value() ? loaded->game.title : "no game")
                               + (use_software_renderer
                                     ? " [Software]"
@@ -3274,8 +3275,7 @@ int main(int argc, char** argv)
                     machine_m3->sound()->set_music_volume(options.config.music_volume);
                 }
                 if (machine_m3) {
-                    const u32 columns =
-                        shown_aspect() == AspectMode::Widescreen ? render::kWideColumns : 0;
+                    const u32 columns = render::wide_columns(shown_aspect());
                     const rom::SideFill fill = loaded->game.side_fill;
                     const bool widen = columns != 0 && fill != rom::SideFill::Pillarbox;
                     input.set_widescreen(columns);
@@ -3287,8 +3287,7 @@ int main(int argc, char** argv)
                 if (machine_iface) {
                     // The geometry engine and the backend must agree on the
                     // width for the frame run_frame() builds.
-                    const u32 columns =
-                        shown_aspect() == AspectMode::Widescreen ? render::kWideColumns : 0;
+                    const u32 columns = render::wide_columns(shown_aspect());
                     // A frame whose 3D stays inside the 4:3 screen is a 2D one
                     // (a title, a menu with a model on it): plain side bars.
                     const float right       = static_cast<float>(columns + render::kNativeWidth);

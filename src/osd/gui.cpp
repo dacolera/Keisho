@@ -15,6 +15,8 @@
 // that licence. See LICENSE and NOTICE.
 //
 #include "osd/gui.h"
+
+#include "core/brand.h"
 #include "core/log.h"
 #include "core/net.h"
 #if defined(__ANDROID__)
@@ -518,7 +520,7 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
     const bool bezel_window_ok = fullscreen;
 #endif
     if (config.bezel && bezel_window_ok && !m_current_game.empty() && !m_picker_enabled
-        && m_present_aspect != AspectMode::Widescreen && m_present_aspect != AspectMode::Stretch) {
+        && !is_widescreen(m_present_aspect) && m_present_aspect != AspectMode::Stretch) {
         draw_bezel(config);
     }
 
@@ -1276,8 +1278,10 @@ void Gui::page_display(ui::Kit& kit, Config& config, const std::vector<std::stri
         }
     }
     if (!m_roms_fixed) {
-        static constexpr std::array<const char*, 4> kAspects = {N_("4:3"), N_("Square pixels"), N_("16:9"), N_("Stretch")};
-        int aspect = std::clamp(static_cast<int>(config.aspect_mode), 0, 3);
+        // In AspectMode's order: 16:10 is the last of them.
+        static constexpr std::array<const char*, 5> kAspects = {N_("4:3"), N_("Square pixels"), N_("16:9"), N_("Stretch"),
+                                                                N_("16:10")};
+        int aspect = std::clamp(static_cast<int>(config.aspect_mode), 0, 4);
         kit.tip(tr("4:3 is the arcade monitor's shape. Square pixels shows the raw 496x384, slightly narrow. "
                    "16:9 draws the 3D wider with the 2D in the middle (GPU renderers). Stretch fills the window."));
         if (kit.choice(tr("Aspect"), tr("The shape the picture is shown at."), tr_all(kAspects), aspect)) {
@@ -2027,12 +2031,12 @@ void Gui::page_about(ui::Kit& kit)
         // The name, large, in the accent; the strap line under it.
         const ImVec2 at   = ImGui::GetCursorScreenPos();
         const float  big  = ImGui::GetFontSize() * 2.0f;
-        list->AddText(ImGui::GetFont(), big, at, kit.palette().accent, "PSModelX");
+        list->AddText(ImGui::GetFont(), big, at, kit.palette().accent, SM2_BRAND);
         list->AddText(ImVec2(at.x + kit.px(2.0f), at.y + big + kit.px(4.0f)), kit.palette().muted,
                       tr("A Sega Model 1, 2 & 3 arcade emulator"));
         ImGui::Dummy(ImVec2(0.0f, big + ImGui::GetFontSize() + kit.px(8.0f)));
     }
-    kit.begin_group(tr("PSModelX"));
+    kit.begin_group(SM2_BRAND);
     kit.info(tr("Version"), nullptr, SM2_VERSION);
     kit.info(tr("Copyright"), nullptr, "2025+ Daniel Martin (dmanlfc)");
     kit.info(tr("Licence"), nullptr, tr("GPL-3.0-or-later with additional terms; see LICENSE and NOTICE."));
@@ -5518,7 +5522,7 @@ void Gui::draw_mobile_topbar(const ui::Palette& p, ui::Kit& kit, const Config& c
     list->AddRect(at, ImVec2(at.x + width, at.y + bar_h), p.edge, kit.px(8.0f), 0, kit.stroke());
 
     const float lx = at.x + kit.px(12.0f);
-    const std::string brand = "PSModelX";
+    const std::string brand = SM2_BRAND;
     const std::string tag   = " · " + backend;
     const float brand_sz    = std::round(fsz * 1.05f);
     list->AddText(font, brand_sz, ImVec2(lx, at.y + kit.px(4.0f)), p.accent, brand.c_str());

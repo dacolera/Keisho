@@ -29,6 +29,8 @@
 
 #include "osd/gui.h"
 
+#include "core/brand.h"
+
 #include "osd/i18n.h"
 #include "osd/pad_hints.h"
 #include "osd/ui/theme.h"
@@ -1287,8 +1289,9 @@ void Gui::draw_system_wheel(Config& config)
                           IM_COL32(0, 0, 0, static_cast<int>(90 * t)), 22.0f * u);
         fg->AddRectFilled(a, b, ui::with_alpha(kGlassFill, t), 22.0f * u);
         fg->AddRect(a, b, ui::with_alpha(kGlassEdge, t), 22.0f * u, 0, 1.2f * u);
-        spaced_text(fg, font, 13.0f * u, ImVec2(cx, a.y + 34.0f * u), ui::with_alpha(kGold, t), "PSModelX", 2.4f * u, true);
-        centred_text(fg, font, 30.0f * u, cx, a.y + 62.0f * u, ui::with_alpha(kInk, t), tr("Quit PSModelX?"));
+        spaced_text(fg, font, 13.0f * u, ImVec2(cx, a.y + 34.0f * u), ui::with_alpha(kGold, t), SM2_BRAND, 2.4f * u, true);
+        centred_text(fg, font, 30.0f * u, cx, a.y + 62.0f * u, ui::with_alpha(kInk, t),
+                     branded(tr("Quit PSModelX?")).c_str());
 #if defined(__PROSPERO__)
         const char* where = tr("You will return to the PS5 home screen.");
 #else
