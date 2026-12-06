@@ -187,7 +187,7 @@ void PresentPass::present(u32 window_width, u32 window_height)
         float crt_glow;
         float crt_curvature;
         float gain;
-        u32   pad;
+        u32   rotation;  ///< always 0: only the Vulkan backend hosts a turned picture
     } push{};
     push.source_size[0] = static_cast<float>(m_native_width);
     push.source_size[1] = static_cast<float>(kHeight);

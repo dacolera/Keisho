@@ -651,6 +651,19 @@ std::optional<LoadResult> RomLoader::load(const GameDatabase& database,
         return std::nullopt;
     }
 
+    // The Flycast boards. The core opens the archive and checks its chips
+    // itself, and knows the set by the file's name, so there is nothing to
+    // assemble here.
+    if (const GameSpec* named = database.find(preferred_game.empty() ? archive_stem : preferred_game);
+        named != nullptr && board_is_naomi(named->board)) {
+        LoadResult result;
+        result.game              = *named;
+        result.game.archive_path = archive_path;
+        SM2_INFO("loaded '%s' (%s) from %s for the Flycast core", result.game.name.c_str(),
+                 board_name(result.game.board), file_name.c_str());
+        return result;
+    }
+
     ArchiveSet archives;
     if (!archives.open(archive_path)) {
         failure.message = archives.permission_denied()

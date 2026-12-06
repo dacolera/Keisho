@@ -407,7 +407,9 @@ struct Config {
     /// stay on the Guide chord, so they are not here. Keep kCount last.
     enum class PadRole : u32 {
         Button1, Button2, Button3, Button4, Up, Down, Left, Right,
-        Start, Coin, GearUp, GearDown, kCount
+        Start, Coin, GearUp, GearDown,
+        Button5, Button6,  ///< six-button panels (NAOMI); after the rest so saved layouts keep their order
+        kCount
     };
     static constexpr u32 kPadRoleCount = static_cast<u32>(PadRole::kCount);
 
@@ -435,9 +437,9 @@ struct Config {
         /// East 1, West 2, North 3, Back 4, Start 6, LeftShoulder 9,
         /// RightShoulder 10, DpadUp 11, DpadDown 12, DpadLeft 13, DpadRight 14.
         std::array<std::array<s32, kPadRoleCount>, 2> buttons = {{
-            // B1  B2  B3  B4  Up  Dn  Lf  Rt  Start Coin GearUp GearDown
-            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9 },
-            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9 },
+            // B1  B2  B3  B4  Up  Dn  Lf  Rt  Start Coin GearUp GearDown B5  B6
+            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9,      9, 10 },
+            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9,      9, 10 },
         }};
 
         /// The SDL_GamepadAxis bound to each analogue role, per player, and
@@ -581,6 +583,12 @@ struct Config {
 
     /// Model 3 ROM archives; empty means model2_rom_dir holds them too.
     std::string model3_rom_dir;
+    /// NAOMI and NAOMI 2 ROM folders (the Flycast core). GD-ROM sets keep
+    /// their .chd in a folder named after the set, beside the archive.
+    std::string naomi_rom_dir;
+    std::string naomi2_rom_dir;
+    /// Sammy Atomiswave ROM folder (the Flycast core).
+    std::string atomiswave_rom_dir;
 
     /// Per-system local cover artwork folders (image filename matches ROM stem).
     std::string model1_artwork_dir;

@@ -86,6 +86,25 @@ public:
         return VkExtent2D{width(), height()};
     }
 
+    /// Present an image another renderer owns in place of the native frame:
+    /// the finished picture of the Flycast core, which draws on this device.
+    ///
+    /// For the next record() only. The image must be in
+    /// VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL and stay alive until the frame
+    /// is retired. Call after begin_frame().
+    ///
+    /// `rotation` is the quarter turns counter-clockwise to give it (a game
+    /// whose monitor stands on its side); an odd one is shown 3:4.
+    void set_external(VkImageView view, VkImage image, VkFormat format, u32 width, u32 height,
+                      u32 rotation = 0);
+
+    /// The external picture set for the next record(), for a screenshot; a
+    /// null image when the native frame is the one shown.
+    [[nodiscard]] VkImage    external_image() const { return m_external_frame ? m_external_image : VK_NULL_HANDLE; }
+    [[nodiscard]] VkFormat   external_format() const { return m_external_format; }
+    [[nodiscard]] VkExtent2D external_extent() const { return VkExtent2D{m_external_width, m_external_height}; }
+    [[nodiscard]] u32        external_rotation() const { return m_external_rotation; }
+
     /// Adopt new present-stage options (scaling method, aspect mode, CRT).
     /// Reallocates nothing, so it is safe between frames.
     void set_options(const PresentOptions& options) { m_options = options; }
@@ -117,6 +136,15 @@ private:
         void*         host_mapped     = nullptr;
     };
 
+    /// Descriptor sets for the external view, one entry written per frame in
+    /// turn; more entries than frames in flight, so the one being written is
+    /// not in use.
+    struct External {
+        VkImageView                    view = VK_NULL_HANDLE;
+        std::array<VkDescriptorSet, 2> set{VK_NULL_HANDLE, VK_NULL_HANDLE};
+    };
+    static constexpr u32 kExternalSlots = Context::kFramesInFlight + 3;
+
     [[nodiscard]] bool create_targets();
     [[nodiscard]] bool create_descriptors();
     [[nodiscard]] bool create_pipeline();
@@ -133,6 +161,15 @@ private:
     VkPipeline            m_pipeline_crt    = VK_NULL_HANDLE;
 
     std::array<Target, Context::kFramesInFlight> m_targets{};
+
+    std::array<External, kExternalSlots> m_external{};
+    u32             m_external_next   = 0;
+    const External* m_external_frame  = nullptr;  ///< set for the next record() only
+    VkImage         m_external_image  = VK_NULL_HANDLE;
+    VkFormat        m_external_format = VK_FORMAT_UNDEFINED;
+    u32             m_external_width  = 0;
+    u32             m_external_height = 0;
+    u32             m_external_rotation = 0;
 
     /// Which target begin_frame() handed out.
     u32 m_current = 0;

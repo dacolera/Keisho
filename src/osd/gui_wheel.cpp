@@ -291,7 +291,7 @@ void Gui::draw_picker_wheel(Config& config)
     // -- the stage --------------------------------------------------------------
     // The system's own backdrop, dimmed under the covers; the night sky when
     // every system is shown.
-    if (m_picker_system >= 1 && m_picker_system <= 3) {
+    if (m_picker_system >= 1 && m_picker_system <= kSystemCount) {
         draw_system_backdrop(list, m_picker_system - 1, 1.0f, 0.62f);
     } else {
         list->AddRectFilledMultiColor(o, ImVec2(o.x + sz.x, o.y + sz.y), kSkyTop, kSkyTop, kSkyBottom, kSkyBottom);
@@ -302,7 +302,7 @@ void Gui::draw_picker_wheel(Config& config)
                     IM_COL32(0, 0, 0, 120), IM_COL32(0, 0, 0, 0));
 
     // -- the games shown: the system chosen and the search --------------------
-    static constexpr std::array<const char*, 4> kSystems = {"", "Model 1", "Model 2", "Model 3"};
+    static constexpr std::array<const char*, 7> kSystems = {"", "Model 1", "Model 2", "Model 3", "NAOMI", "NAOMI 2", "Atomiswave"};
     std::string needle = m_picker_search;
     std::transform(needle.begin(), needle.end(), needle.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -343,7 +343,7 @@ void Gui::draw_picker_wheel(Config& config)
     bool quit_opened_now = false;
     if (!m_wheel_details && !m_pending_launch.has_value() && back_pressed()) {
         m_wheel_stage   = 0;
-        m_sys_target    = static_cast<float>(std::clamp(m_picker_system - 1, 0, 2));
+        m_sys_target    = static_cast<float>(std::clamp(m_picker_system - 1, 0, kSystemCount - 1));
         m_sys_pos       = m_sys_target;
         m_sys_vel       = 0.0f;
         quit_opened_now = true;
@@ -354,8 +354,8 @@ void Gui::draw_picker_wheel(Config& config)
     };
 
     // L1 and R1 step among the three systems without going back.
-    if (pressed(ImGuiKey_GamepadL1)) m_picker_system = (std::max(m_picker_system, 1) + 1) % 3 + 1;
-    if (pressed(ImGuiKey_GamepadR1)) m_picker_system = std::max(m_picker_system, 1) % 3 + 1;
+    if (pressed(ImGuiKey_GamepadL1)) m_picker_system = (std::max(m_picker_system, 1) + kSystemCount - 2) % kSystemCount + 1;
+    if (pressed(ImGuiKey_GamepadR1)) m_picker_system = std::max(m_picker_system, 1) % kSystemCount + 1;
     if (pressed(ImGuiKey_GamepadFaceUp) && !m_wheel_details) show();
 
     if (n == 0) {
@@ -380,6 +380,12 @@ void Gui::draw_picker_wheel(Config& config)
     int sel = 0;
     for (int i = 0; i < n; ++i) {
         if (shown[static_cast<usize>(i)] == m_picker_selected) sel = i;
+    }
+    // A selection that is not among the games shown (it belongs to another
+    // system) gives way to the first one shown, so the caption and the launch
+    // name the cover in front.
+    if (n > 0 && shown[static_cast<usize>(sel)] != m_picker_selected) {
+        m_picker_selected = shown[static_cast<usize>(sel)];
     }
     if (!m_wheel_ready || m_wheel_count != n || m_wheel_entry != m_picker_selected) {
         if (!m_wheel_ready || m_wheel_count != n || std::lround(m_wheel_target) != sel) {
@@ -793,7 +799,7 @@ struct SystemInfo {
     ImU32       deep;       ///< the backdrop's dark tone
 };
 
-constexpr std::array<SystemInfo, 3> kSystemInfo = {{
+constexpr std::array<SystemInfo, 6> kSystemInfo = {{
     {"Model 1", "1", "1992", N_("Sega's first board built for 3D"),
      N_("Three years in the making at Yu Suzuki's AM2. Five Fujitsu DSPs ran Sega's own microcode for "
         "transform and lighting in hardware, something home consoles would not have for years."),
@@ -812,6 +818,24 @@ constexpr std::array<SystemInfo, 3> kSystemInfo = {{
      "Virtua Fighter 3 (1996)", "PowerPC 603e, 66 to 166 MHz", "Real3D Pro-1000", N_("Up to 6M polygons/s"),
      "Virtua Fighter 3, Scud Race, Sega Rally 2, Daytona USA 2, Star Wars Trilogy Arcade",
      IM_COL32(255, 186, 72, 255), IM_COL32(34, 20, 4, 255)},
+    {"NAOMI", "1", "1998", N_("The Dreamcast's arcade sibling"),
+     N_("New Arcade Operation Machine Idea: the Dreamcast's architecture with twice the main and video memory "
+        "and games on cartridges, later on GD-ROM. Other makers built games for it as well, Capcom among them."),
+     "The House of the Dead 2 (1998)", "Hitachi SH-4, 200 MHz", "NEC PowerVR2 (CLX2)", N_("Tile-based deferred rendering"),
+     "Crazy Taxi, Marvel vs. Capcom 2, Virtua Tennis, Ikaruga, The House of the Dead 2",
+     IM_COL32(255, 122, 40, 255), IM_COL32(36, 14, 2, 255)},
+    {"NAOMI 2", "2", "2000", N_("Hardware transform and lighting"),
+     N_("A NAOMI with a second PowerVR2 and the VideoLogic ELAN chip, which transforms and lights the geometry "
+        "in hardware. It runs NAOMI games too."),
+     "Virtua Fighter 4 (2001)", "Hitachi SH-4, 200 MHz", "2x PowerVR2 + ELAN T&L", N_("16 light sources per polygon"),
+     "Virtua Fighter 4, Initial D Arcade Stage, Virtua Striker 3, Beach Spikers, Club Kart",
+     IM_COL32(120, 200, 255, 255), IM_COL32(4, 18, 34, 255)},
+    {"Atomiswave", "AW", "2003", N_("Sammy's take on the Dreamcast"),
+     N_("A cartridge board by Sammy built on the Dreamcast's architecture, low in cost and easy to swap games on. "
+        "SNK Playmore moved to it after the Neo Geo, and Sega took it on when it merged with Sammy in 2004."),
+     "Dolphin Blue (2003)", "Hitachi SH-4, 200 MHz", "NEC PowerVR2 (CLX2)", N_("Games on swappable cartridges"),
+     "Metal Slug 6, The King of Fighters XI, Fist of the North Star, Dolphin Blue, Guilty Gear Isuka",
+     IM_COL32(190, 110, 255, 255), IM_COL32(20, 8, 36, 255)},
 }};
 
 /// A disc of radius `r` as a fan whose vertex colours come from `colour_at`
@@ -841,7 +865,7 @@ void shaded_disc(ImDrawList* list, ImVec2 c, float r, int segments, F colour_at)
 /// the numeral in silver, a glint across the top. `light` dims it.
 void draw_emblem(ImDrawList* list, ImFont* font, int system, ImVec2 c, float r, float light)
 {
-    const SystemInfo& s = kSystemInfo[static_cast<usize>(std::clamp(system, 0, 2))];
+    const SystemInfo& s = kSystemInfo[static_cast<usize>(std::clamp(system, 0, static_cast<int>(kSystemInfo.size()) - 1))];
     const auto dimmed = [&](ImU32 col) { return ui::mix(IM_COL32(0, 0, 0, 255), col, light); };
     const float inner = r * 0.84f;
 
@@ -955,10 +979,16 @@ void draw_emblem(ImDrawList* list, ImFont* font, int system, ImVec2 c, float r, 
         }
         return w - spacing;
     };
-    const float ms = r * 0.24f, msp = r * 0.05f;
-    silver_text(ms, ImVec2(c.x - width_of(ms, "MODEL", msp) * 0.5f, c.y - r * 0.62f), "MODEL", msp);
-    const float ns = r * 1.18f;
-    silver_text(ns, ImVec2(c.x - width_of(ns, s.numeral, 0.0f) * 0.5f, c.y - r * 0.44f), s.numeral, 0.0f, ns * 0.022f);
+    // The NAOMI boards (the fourth card on) carry their own name, and so
+    // does the Atomiswave, whose longer name and two-letter mark are smaller.
+    const bool        atomiswave = system == 5;
+    const char* const family     = atomiswave ? "ATOMISWAVE" : system >= 3 ? "NAOMI" : "MODEL";
+    const float       ms         = r * (atomiswave ? 0.17f : 0.24f);
+    const float       msp        = r * (atomiswave ? 0.03f : 0.05f);
+    silver_text(ms, ImVec2(c.x - width_of(ms, family, msp) * 0.5f, c.y - r * (atomiswave ? 0.56f : 0.62f)), family, msp);
+    const float ns = r * (atomiswave ? 0.74f : 1.18f);
+    silver_text(ns, ImVec2(c.x - width_of(ns, s.numeral, 0.0f) * 0.5f, c.y - r * (atomiswave ? 0.24f : 0.44f)), s.numeral, 0.0f,
+                ns * 0.022f);
 
     // A glint across the top half of the face.
     shaded_disc(list, ImVec2(c.x, c.y - inner * 0.42f), inner * 0.62f, 48, [&](float, float y) {
@@ -975,11 +1005,11 @@ void Gui::draw_system_backdrop(ImDrawList* list, int system, float alpha, float 
     const ImVec2 o  = vp->WorkPos;
     const ImVec2 sz = vp->WorkSize;
     const ImVec2 e(o.x + sz.x, o.y + sz.y);
-    const SystemInfo& s = kSystemInfo[static_cast<usize>(std::clamp(system, 0, 2))];
+    const SystemInfo& s = kSystemInfo[static_cast<usize>(std::clamp(system, 0, kSystemCount - 1))];
     const float u  = std::min(sz.y / 720.0f, sz.x / 1280.0f);
     const float cx = o.x + sz.x * 0.5f;
     const float oy = o.y + sz.y * 0.5f - 360.0f * u;
-    const SystemArt& art = m_system_art[static_cast<usize>(std::clamp(system, 0, 2))];
+    const SystemArt& art = m_system_art[static_cast<usize>(std::clamp(system, 0, kSystemCount - 1))];
 
     if (art.handle != 0 && m_picker_backend != nullptr) {
         // The picture fills the screen, cropped to keep its centre.
@@ -1065,7 +1095,7 @@ void Gui::draw_system_wheel(Config& config)
     const float dt = std::clamp(io.DeltaTime, 0.0f, 0.05f);
 
     // How many sets each system has.
-    std::array<int, 3> counts{};
+    std::array<int, kSystemCount> counts{};
     for (const PickerEntry& e : m_picker_entries) {
         for (usize i = 0; i < kSystemInfo.size(); ++i) {
             if (e.system == kSystemInfo[i].key) ++counts[i];
@@ -1123,21 +1153,21 @@ void Gui::draw_system_wheel(Config& config)
     if (step != 0) {
         const float want = std::round(m_sys_target) + static_cast<float>(step);
         if (want < 0.0f || want > 2.0f) m_sys_vel += static_cast<float>(step) * 3.0f;
-        m_sys_target = std::clamp(want, 0.0f, 2.0f);
+        m_sys_target = std::clamp(want, 0.0f, static_cast<float>(kSystemCount - 1));
     }
     {
         constexpr float k = 120.0f;
         m_sys_vel += (k * (m_sys_target - m_sys_pos) - 2.0f * std::sqrt(k) * m_sys_vel) * dt;
         m_sys_pos += m_sys_vel * dt;
     }
-    const int sel = static_cast<int>(std::clamp(std::lround(m_sys_target), 0L, 2L));
+    const int sel = static_cast<int>(std::clamp(std::lround(m_sys_target), 0L, static_cast<long>(kSystemCount - 1)));
     bool enter = pressed(ImGuiKey_GamepadFaceDown) || pressed(ImGuiKey_Enter) || pressed(ImGuiKey_KeypadEnter);
 
     // -- the backdrops, crossfading as the wheel turns -----------------------
     {
-        const float p  = std::clamp(m_sys_pos, 0.0f, 2.0f);
+        const float p  = std::clamp(m_sys_pos, 0.0f, static_cast<float>(kSystemCount - 1));
         const int   lo = static_cast<int>(std::floor(p));
-        const int   hi = std::min(lo + 1, 2);
+        const int   hi = std::min(lo + 1, kSystemCount - 1);
         const float t  = p - static_cast<float>(lo);
         draw_system_backdrop(list, lo, 1.0f, 0.25f);
         if (hi != lo && t > 0.001f) draw_system_backdrop(list, hi, t, 0.25f);
@@ -1146,7 +1176,7 @@ void Gui::draw_system_wheel(Config& config)
     spaced_text(list, font, 13.0f * u, ImVec2(cx, oy + 44.0f * u), kInkFaint, tr("CHOOSE YOUR SYSTEM"), 2.4f * u, true);
 
     // -- the three boards ------------------------------------------------------
-    std::array<int, 3> order = {0, 1, 2};
+    std::array<int, kSystemCount> order = {0, 1, 2, 3, 4, 5};
     std::sort(order.begin(), order.end(), [&](int a, int b) {
         return std::fabs(static_cast<float>(a) - m_sys_pos) > std::fabs(static_cast<float>(b) - m_sys_pos);
     });

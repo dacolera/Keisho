@@ -283,6 +283,9 @@ constexpr u32 kModel3RamSize = 0x00800000;
     if (text == "model2c") { *out = Board::Model2C; return true; }
     if (text == "model1")  { *out = Board::Model1;  return true; }
     if (text == "model3")  { *out = Board::Model3;  return true; }
+    if (text == "naomi")   { *out = Board::Naomi;   return true; }
+    if (text == "naomi2")  { *out = Board::Naomi2;  return true; }
+    if (text == "atomiswave") { *out = Board::Atomiswave; return true; }
     return false;
 }
 

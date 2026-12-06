@@ -106,6 +106,10 @@ if(SM2_CORE_ONLY)
     set(SM2_DEFAULT_GL_ES      OFF)
 endif()
 option(SM2_BUILD_VULKAN         "Build the Vulkan backend"                 OFF)
+# NAOMI and NAOMI 2, on the Flycast core in 3rdparty/flycast. The core draws
+# on the Vulkan backend's device, so it needs SM2_BUILD_VULKAN.
+option(SM2_BUILD_FLYCAST        "Build the Flycast core (NAOMI, NAOMI 2)"   OFF)
+option(SM2_FLYCAST_STATIC       "Link the Flycast core into the executable" OFF)
 # Present through an SDL_Renderer with the software renderer, for targets with
 # no GPU API (a jailbroken PS5). Off elsewhere: the GPU backends present better.
 option(SM2_BUILD_SDL_RENDERER   "Build the SDL_Renderer presenter (no GPU)" OFF)

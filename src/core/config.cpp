@@ -215,6 +215,7 @@ constexpr std::array<const char*, Config::kGunRoleCount> kGunRoleNames = {
 constexpr std::array<const char*, Config::kPadRoleCount> kPadRoleNames = {
     "button1", "button2", "button3", "button4",
     "up", "down", "left", "right", "start", "coin", "gear_up", "gear_down",
+    "button5", "button6",
 };
 
 constexpr std::array<const char*, 3> kLightgunModeNames = {"auto", "on", "off"};
@@ -603,11 +604,14 @@ void write_pad_layout(std::ostream& out, const Config::PadLayout& layout)
         const char*          name;
         std::string Config::*member;
     };
-    static constexpr std::array<PathEntry, 14> kPathEntries = {{
+    static constexpr std::array<PathEntry, 17> kPathEntries = {{
         {"model1_rom_dir",     &Config::model1_rom_dir},
         {"model2_rom_dir",     &Config::model2_rom_dir},
         {"rom_dir",            &Config::model2_rom_dir},
         {"model3_rom_dir",     &Config::model3_rom_dir},
+        {"naomi_rom_dir",      &Config::naomi_rom_dir},
+        {"naomi2_rom_dir",     &Config::naomi2_rom_dir},
+        {"atomiswave_rom_dir", &Config::atomiswave_rom_dir},
         {"model1_artwork_dir", &Config::model1_artwork_dir},
         {"model2_artwork_dir", &Config::model2_artwork_dir},
         {"model3_artwork_dir", &Config::model3_artwork_dir},
@@ -1316,6 +1320,9 @@ bool save_config(const std::string& path, const Config& config)
         << "model1_rom_dir = " << config.model1_rom_dir << "\n"
         << "model2_rom_dir = " << config.model2_rom_dir << "\n"
         << "model3_rom_dir = " << config.model3_rom_dir << "\n"
+        << "naomi_rom_dir = " << config.naomi_rom_dir << "\n"
+        << "naomi2_rom_dir = " << config.naomi2_rom_dir << "\n"
+        << "atomiswave_rom_dir = " << config.atomiswave_rom_dir << "\n"
         << "model1_artwork_dir = " << config.model1_artwork_dir << "\n"
         << "model2_artwork_dir = " << config.model2_artwork_dir << "\n"
         << "model3_artwork_dir = " << config.model3_artwork_dir << "\n"
