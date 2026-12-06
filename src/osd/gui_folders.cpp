@@ -296,13 +296,19 @@ void Gui::draw_folder_browser(Config& config)
 
     const bool rom_target = m_dir_picker_target == DirPickerTarget::Model1RomDir
                          || m_dir_picker_target == DirPickerTarget::Model2RomDir
-                         || m_dir_picker_target == DirPickerTarget::Model3RomDir;
+                         || m_dir_picker_target == DirPickerTarget::Model3RomDir
+                         || m_dir_picker_target == DirPickerTarget::NaomiRomDir
+                         || m_dir_picker_target == DirPickerTarget::Naomi2RomDir
+                         || m_dir_picker_target == DirPickerTarget::AtomiswaveRomDir;
     bool close = false;
     const auto use_folder = [&](const std::string& path) {
         switch (m_dir_picker_target) {
             case DirPickerTarget::Model1RomDir: config.model1_rom_dir = path; m_rescan_requested = true; break;
             case DirPickerTarget::Model2RomDir: config.model2_rom_dir = path; m_rescan_requested = true; break;
             case DirPickerTarget::Model3RomDir: config.model3_rom_dir = path; m_rescan_requested = true; break;
+            case DirPickerTarget::NaomiRomDir: config.naomi_rom_dir = path; m_rescan_requested = true; break;
+            case DirPickerTarget::Naomi2RomDir: config.naomi2_rom_dir = path; m_rescan_requested = true; break;
+            case DirPickerTarget::AtomiswaveRomDir: config.atomiswave_rom_dir = path; m_rescan_requested = true; break;
             case DirPickerTarget::Model1ArtworkDir: config.model1_artwork_dir = path; m_rescan_requested = true; break;
             case DirPickerTarget::Model2ArtworkDir: config.model2_artwork_dir = path; m_rescan_requested = true; break;
             case DirPickerTarget::Model3ArtworkDir: config.model3_artwork_dir = path; m_rescan_requested = true; break;
@@ -360,6 +366,9 @@ void Gui::draw_folder_browser(Config& config)
                             : m_dir_picker_target == DirPickerTarget::Model1RomDir ? tr("Where are your Model 1 games?")
                             : m_dir_picker_target == DirPickerTarget::Model2RomDir ? tr("Where are your Model 2 games?")
                             : m_dir_picker_target == DirPickerTarget::Model3RomDir ? tr("Where are your Model 3 games?")
+                            : m_dir_picker_target == DirPickerTarget::NaomiRomDir  ? tr("Where are your NAOMI games?")
+                            : m_dir_picker_target == DirPickerTarget::Naomi2RomDir ? tr("Where are your NAOMI 2 games?")
+                            : m_dir_picker_target == DirPickerTarget::AtomiswaveRomDir ? tr("Where are your Atomiswave games?")
                                                                                    : tr("Choose a folder");
         list->AddText(font, fs_ * 1.7f, ImVec2(a.x + pad, a.y + kit.px(40.0f)), p.text, title);
     }

@@ -50,3 +50,7 @@ android/app/build/
 android/local.properties
 *.apk
 *.aab
+
+# Flycast is imported whole, as source (3rdparty/flycast/UPSTREAM.md): none of
+# the patterns above apply inside it.
+!3rdparty/flycast/**

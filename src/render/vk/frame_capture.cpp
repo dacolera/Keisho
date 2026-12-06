@@ -120,8 +120,15 @@ bool FrameCapture::ensure_buffer(VkExtent2D extent)
     return m_mapped != nullptr;
 }
 
-bool FrameCapture::record(VkImage image, VkExtent2D extent, VkFormat format)
+bool FrameCapture::record(VkImage image, VkExtent2D extent, VkFormat format, VkImageLayout layout,
+                          u32 rotation)
 {
+    const bool                  sampled = layout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    const VkPipelineStageFlags2 stage   = sampled ? VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT
+                                                  : VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    const VkAccessFlags2        access  = sampled ? VK_ACCESS_2_SHADER_SAMPLED_READ_BIT
+                                                  : VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
+
     m_valid = false;
 
     if (image == VK_NULL_HANDLE || extent.width == 0 || extent.height == 0) {
@@ -138,10 +145,7 @@ bool FrameCapture::record(VkImage image, VkExtent2D extent, VkFormat format)
     const VkCommandBuffer cmd = m_context->cmd();
 
     record_image_barrier(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT,
-                         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                         VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                         VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                         layout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, stage, access,
                          VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT);
 
     VkBufferImageCopy region{};
@@ -156,14 +160,12 @@ bool FrameCapture::record(VkImage image, VkExtent2D extent, VkFormat format)
     // Back to the layout the caller expects, so its own present transition is
     // still correct.
     record_image_barrier(cmd, image, VK_IMAGE_ASPECT_COLOR_BIT,
-                         VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                         VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT,
-                         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                         VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+                         VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, layout,
+                         VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT, stage, access);
 
     m_extent = extent;
     m_format = format;
+    m_rotation = rotation & 3U;
     m_valid  = true;
     return true;
 }
@@ -179,22 +181,34 @@ bool FrameCapture::save(const std::string& path) const
     const auto*     source = static_cast<const u8*>(m_mapped);
     std::vector<u8> rgb(static_cast<usize>(m_extent.width) * m_extent.height * 3);
 
-    for (u32 y = 0; y < m_extent.height; ++y) {
-        const u8* line = source + static_cast<usize>(y) * m_extent.width * 4;
-        u8*       out  = rgb.data() + static_cast<usize>(y) * m_extent.width * 3;
-        for (u32 x = 0; x < m_extent.width; ++x) {
-            const u8* pixel = line + static_cast<usize>(x) * 4;
+    // The picture is written as it is shown: turned, for a game whose monitor
+    // stands on its side (the same mapping as present.frag's).
+    const bool turned     = (m_rotation & 1U) != 0U;
+    const u32  out_width  = turned ? m_extent.height : m_extent.width;
+    const u32  out_height = turned ? m_extent.width : m_extent.height;
+
+    for (u32 y = 0; y < out_height; ++y) {
+        u8* out = rgb.data() + static_cast<usize>(y) * out_width * 3;
+        for (u32 x = 0; x < out_width; ++x) {
+            const u32 sx = m_rotation == 1U   ? m_extent.width - 1 - y
+                           : m_rotation == 2U ? m_extent.width - 1 - x
+                           : m_rotation == 3U ? y
+                                              : x;
+            const u32 sy = m_rotation == 1U   ? x
+                           : m_rotation == 2U ? m_extent.height - 1 - y
+                           : m_rotation == 3U ? m_extent.height - 1 - x
+                                              : y;
+            const u8* pixel = source + (static_cast<usize>(sy) * m_extent.width + sx) * 4;
             out[static_cast<usize>(x) * 3 + 0] = swap ? pixel[2] : pixel[0];
             out[static_cast<usize>(x) * 3 + 1] = pixel[1];
             out[static_cast<usize>(x) * 3 + 2] = swap ? pixel[0] : pixel[2];
         }
     }
 
-    if (!write_png_rgb(path, m_extent.width, m_extent.height, rgb.data())) {
+    if (!write_png_rgb(path, out_width, out_height, rgb.data())) {
         return false;
     }
-    SM2_INFO("captured %ux%u frame to %s", m_extent.width, m_extent.height,
-             path.c_str());
+    SM2_INFO("captured %ux%u frame to %s", out_width, out_height, path.c_str());
     return true;
 }
 

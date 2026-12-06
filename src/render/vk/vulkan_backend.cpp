@@ -238,6 +238,12 @@ void VulkanBackend::render_model3()
 bool VulkanBackend::request_capture()
 {
     m_capture_requested = true;
+    if (m_present.external_image() != VK_NULL_HANDLE) {
+        return m_capture.record(m_present.external_image(), m_present.external_extent(),
+                                m_present.external_format(),
+                                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                                m_present.external_rotation());
+    }
     return m_capture.record(m_present.native_image(), m_present.composite_extent(),
                             m_present.native_format());
 }
@@ -245,6 +251,26 @@ bool VulkanBackend::request_capture()
 bool VulkanBackend::save_capture(const std::string& path) const
 {
     return m_capture.save(path);
+}
+
+bool VulkanBackend::host_device(HostDevice* out) const
+{
+    // Dispatchable handles are pointers, so they pass through void* as is.
+    out->instance        = m_context.instance();
+    out->physical_device = m_context.physical_device();
+    out->device          = m_context.device();
+    out->queue           = m_context.graphics_queue();
+    out->queue_family    = m_context.graphics_family();
+    return out->device != nullptr;
+}
+
+void VulkanBackend::submit_external_frame(void* image_view, void* image, u32 format, u32 width,
+                                          u32 height, u32 rotation)
+{
+    // Non-dispatchable handles are 64 bits wide on every target Keisho builds for.
+    m_present.set_external(reinterpret_cast<VkImageView>(image_view),
+                           reinterpret_cast<VkImage>(image), static_cast<VkFormat>(format), width,
+                           height, rotation);
 }
 
 void VulkanBackend::blit_to_swapchain()

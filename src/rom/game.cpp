@@ -29,6 +29,9 @@ const char* board_name(Board board)
         case Board::Model2C: return "Model 2C-CRX";
         case Board::Model1:  return "Model 1";
         case Board::Model3:  return "Model 3";
+        case Board::Naomi:   return "NAOMI";
+        case Board::Naomi2:  return "NAOMI 2";
+        case Board::Atomiswave: return "Atomiswave";
     }
     return "unknown";
 }
@@ -42,6 +45,9 @@ bool board_implemented(Board board)
         case Board::Model2C: return true;
         case Board::Model1:  return true;
         case Board::Model3:  return true;
+        case Board::Naomi:   return true;
+        case Board::Naomi2:  return true;
+        case Board::Atomiswave: return true;
     }
     return false;
 }

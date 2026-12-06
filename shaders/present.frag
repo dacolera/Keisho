@@ -48,6 +48,9 @@ layout(push_constant) uniform Present {
     // Model 3 picture brightness; 1 is the hardware's own. Model 1 and 2 apply
     // it to their colour ramp instead.
     float gain;
+    // Quarter turns counter-clockwise given to the source: 1 for a game whose
+    // monitor stands on its side. target_size is the turned picture's.
+    uint rotation;
 } pc;
 
 const uint kSharpBilinear = 2u;
@@ -63,11 +66,21 @@ layout(constant_id = 0) const bool kCrtVariant = true;
 // Sample coordinate for the current scaling method (before any CRT warp).
 vec2 sample_uv(vec2 uv)
 {
+    vec2 target = pc.target_size;
+    if (pc.rotation == 1u) {
+        uv     = vec2(1.0 - uv.y, uv.x);
+        target = target.yx;
+    } else if (pc.rotation == 2u) {
+        uv = 1.0 - uv;
+    } else if (pc.rotation == 3u) {
+        uv     = vec2(uv.y, 1.0 - uv.x);
+        target = target.yx;
+    }
     if (pc.method == kSharpBilinear) {
         // Hold the texel centre across each magnified texel and interpolate
         // only in the pixel straddling a boundary: sharp, without the shimmer
         // of nearest at non-integer scales.
-        vec2 scale  = pc.target_size / pc.source_size;   // >= 1 in practice
+        vec2 scale  = target / pc.source_size;           // >= 1 in practice
         vec2 src    = uv * pc.source_size;               // texel space
         vec2 centre = floor(src) + 0.5;
         vec2 offset = clamp((src - centre) * scale, -0.5, 0.5);
@@ -116,14 +129,17 @@ void main()
 
     // Scanlines follow native rows, not window pixels.
     if (pc.crt_scanline > 0.0) {
-        float line = frame.y * pc.source_size.y;
+        // A monitor on its side has its rows running down the picture.
+        bool  turned = (pc.rotation & 1u) != 0u;
+        float line   = (turned ? frame.x : frame.y) * pc.source_size.y;
         float s    = 0.5 + 0.5 * cos(6.2831853 * line);
         colour *= 1.0 - pc.crt_scanline * s;
     }
 
     // Aperture-grille mask follows window pixel columns.
     if (pc.crt_mask > 0.0) {
-        float col = frame.x * pc.target_size.x;
+        bool  turned = (pc.rotation & 1u) != 0u;
+        float col    = turned ? frame.y * pc.target_size.y : frame.x * pc.target_size.x;
         int   phase = int(mod(col, 3.0));
         vec3  tint = phase == 0 ? vec3(1.0, 0.7, 0.7)
                    : phase == 1 ? vec3(0.7, 1.0, 0.7)

@@ -23,6 +23,7 @@
 #include "hw/model2b.h"
 #include "hw/model2c.h"
 #include "hw/model3/model3.h"
+#include "hw/naomi/naomi.h"
 
 namespace sm2::hw {
 
@@ -95,6 +96,21 @@ std::unique_ptr<Machine> create_machine(const rom::GameSpec& game, rom::RomSet r
                 return nullptr;
             }
             return machine;
+        }
+
+
+        case rom::Board::Naomi:
+        case rom::Board::Naomi2:
+        case rom::Board::Atomiswave: {
+#if defined(SM2_HAVE_FLYCAST)
+            auto machine = std::make_unique<naomi::Naomi>();
+            if (!machine->init(game, std::move(roms))) {
+                return nullptr;
+            }
+            return machine;
+#else
+            break;
+#endif
         }
     }
 
