@@ -42,6 +42,18 @@ A console on that channel finds the update the next time it checks, which it
 does at each start unless that is turned off, and says so with a notice in
 the frontend. Installing is always a choice made on the System page.
 
+## What a build is called
+
+A build is named by `git describe`: `v1.2.2-37-ga38573842b63` is the release
+tagged `v1.2.2` and the 37 commits since, ending at that commit. That name is
+what the splash, the System page and About show beside the channel, and what
+a console compares with the channel's manifest to know whether it is current.
+The manifest's `version` is the tag alone. The engine's own version number is
+written to the log and nowhere else.
+
+A new release tag therefore changes what every later build is called, on
+every branch that has the tagged commit.
+
 ## The signing key
 
 Updates are signed with the Ed25519 key at
