@@ -478,7 +478,7 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
         const Updater::Status status = m_updater->status();
         if (status.state == Updater::State::Available && status.build != m_update_announced) {
             m_update_announced = status.build;
-            notify(tr("An update is available: open System, then Updates."), 8.0f);
+            notify(tr("An update is available: open System, then Updates."), 8.0f, 3.0f);
         }
     }
 
@@ -2082,8 +2082,10 @@ void Gui::page_system(ui::Kit& kit, Config& config)
 
         const Updater::Status status = m_updater->status();
         const std::string     release =
-            status.version.empty() ? std::string() : status.version + " (" + status.build + ")";
-        kit.info(tr("Installed"), nullptr, (std::string(SM2_VERSION) + " (" + Updater::running_build() + ")").c_str());
+            status.build;
+        // The build names the product's release (its tag and what came since);
+        // the engine's own version number says nothing a user can act on.
+        kit.info(tr("Installed"), nullptr, Updater::running_build());
         if (!release.empty()) {
             kit.info(tr("On this channel"), status.date.empty() ? nullptr : status.date.c_str(), release.c_str());
         }
@@ -2168,7 +2170,8 @@ void Gui::page_about(ui::Kit& kit)
         ImGui::Dummy(ImVec2(0.0f, big + ImGui::GetFontSize() + kit.px(8.0f)));
     }
     kit.begin_group(SM2_BRAND);
-    kit.info(tr("Version"), nullptr, SM2_VERSION);
+    kit.info(tr("Version"), nullptr,
+             m_updater != nullptr && m_updater->supported() ? Updater::running_build() : SM2_VERSION);
     kit.info(tr("Copyright"), nullptr, "2025+ Daniel Martin (dmanlfc)");
     kit.info(tr("Licence"), nullptr, tr("GPL-3.0-or-later with additional terms; see LICENSE and NOTICE."));
     kit.end_group();
@@ -4735,10 +4738,11 @@ void Gui::draw_fps_overlay(float measured_hz, const char* renderer_label)
 // On-screen notification (transient toast, top-centred)
 // ---------------------------------------------------------------------------
 
-void Gui::notify(std::string message, float seconds)
+void Gui::notify(std::string message, float seconds, float scale)
 {
     m_notify_text         = std::move(message);
     m_notify_seconds_left = seconds;
+    m_notify_scale        = scale;
 }
 
 void Gui::show_load_error(std::string game, std::string message,
@@ -4833,8 +4837,12 @@ void Gui::draw_notification()
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
     // Same font and size as the FPS overlay, centred at the top.
-    const ImVec2 text_size = ImGui::CalcTextSize(m_notify_text.c_str());
-    const ImVec2 padding{8.0F, 4.0F};
+    const ImVec2 natural = ImGui::CalcTextSize(m_notify_text.c_str());
+    // An enlarged message still has to fit: nine tenths of the width at most.
+    const float  widest = viewport->WorkSize.x * 0.9F;
+    const float  scale  = std::max(1.0F, std::min(m_notify_scale, widest / std::max(1.0F, natural.x + 16.0F)));
+    const ImVec2 text_size{natural.x * scale, natural.y * scale};
+    const ImVec2 padding{8.0F * scale, 4.0F * scale};
     const ImVec2 window_size{text_size.x + padding.x * 2.0F, text_size.y + padding.y * 2.0F};
 
     ImGui::SetNextWindowPos(
@@ -4857,6 +4865,7 @@ void Gui::draw_notification()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, padding);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha / 0.55F);
     if (ImGui::Begin("##Notification", nullptr, kFlags)) {
+        ImGui::SetWindowFontScale(scale);
         ImGui::TextUnformatted(m_notify_text.c_str());
     }
     ImGui::End();
