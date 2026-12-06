@@ -478,7 +478,7 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
         const Updater::Status status = m_updater->status();
         if (status.state == Updater::State::Available && status.build != m_update_announced) {
             m_update_announced = status.build;
-            notify(tr("An update is available: open System, then Updates."), 8.0f);
+            notify(tr("An update is available: open System, then Updates."), 8.0f, 3.0f);
         }
     }
 
@@ -4706,10 +4706,11 @@ void Gui::draw_fps_overlay(float measured_hz, const char* renderer_label)
 // On-screen notification (transient toast, top-centred)
 // ---------------------------------------------------------------------------
 
-void Gui::notify(std::string message, float seconds)
+void Gui::notify(std::string message, float seconds, float scale)
 {
     m_notify_text         = std::move(message);
     m_notify_seconds_left = seconds;
+    m_notify_scale        = scale;
 }
 
 void Gui::show_load_error(std::string game, std::string message,
@@ -4804,8 +4805,12 @@ void Gui::draw_notification()
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
     // Same font and size as the FPS overlay, centred at the top.
-    const ImVec2 text_size = ImGui::CalcTextSize(m_notify_text.c_str());
-    const ImVec2 padding{8.0F, 4.0F};
+    const ImVec2 natural = ImGui::CalcTextSize(m_notify_text.c_str());
+    // An enlarged message still has to fit: nine tenths of the width at most.
+    const float  widest = viewport->WorkSize.x * 0.9F;
+    const float  scale  = std::max(1.0F, std::min(m_notify_scale, widest / std::max(1.0F, natural.x + 16.0F)));
+    const ImVec2 text_size{natural.x * scale, natural.y * scale};
+    const ImVec2 padding{8.0F * scale, 4.0F * scale};
     const ImVec2 window_size{text_size.x + padding.x * 2.0F, text_size.y + padding.y * 2.0F};
 
     ImGui::SetNextWindowPos(
@@ -4828,6 +4833,7 @@ void Gui::draw_notification()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, padding);
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, alpha / 0.55F);
     if (ImGui::Begin("##Notification", nullptr, kFlags)) {
+        ImGui::SetWindowFontScale(scale);
         ImGui::TextUnformatted(m_notify_text.c_str());
     }
     ImGui::End();
