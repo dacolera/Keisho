@@ -437,7 +437,11 @@ void retro_deinit()
 	}
 	os_UninstallFaultHandler();
 	
-#if defined(__APPLE__) || (defined(__GNUC__) && defined(__linux__) && !defined(__ANDROID__))
+#if defined(KEISHO_STATIC_CORE)
+	// Keisho: a core linked into the program is not unloaded between games, so
+	// its emulator stays initialised: retro_unload_game() already left it ready
+	// for the next one, and a terminated emulator cannot be started again.
+#elif defined(__APPLE__) || (defined(__GNUC__) && defined(__linux__) && !defined(__ANDROID__))
 	addrspace::release();
 #else
 	emu.term();

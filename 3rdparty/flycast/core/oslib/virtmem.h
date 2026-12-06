@@ -3,6 +3,13 @@
 
 #if defined(_WIN32) || defined(__APPLE__)
 #define DECLARE_CODE_CACHE(Name, Size) static u8 *Name;
+#elif defined(__PROSPERO__)
+// Keisho: on the PS5 the code lives in memory the kernel hands out and this
+// buffer only says where the program is (see prepare_jit_block), so one page
+// of plain data is enough. Placing it in .text would also mark that section
+// writable, which moves other code sections past the read-only data and makes
+// the title's segments overlap: the console then refuses to load it.
+#define DECLARE_CODE_CACHE(Name, Size) alignas(4096) static u8 Name[4096];
 #elif defined(__ANDROID__)
 #define DECLARE_CODE_CACHE(Name, Size) alignas(4096) static u8 Name[Size];
 #elif defined(__OpenBSD__)

@@ -200,6 +200,7 @@ elseif(LIBRETRO)
 	# that cannot load a library at run time (the PS5 title).
 	if(KEISHO_STATIC_CORE)
 		add_library(${PROJECT_NAME} STATIC core/emulator.cpp)
+		target_compile_definitions(${PROJECT_NAME} PRIVATE KEISHO_STATIC_CORE)
 		set(CMAKE_STATIC_LIBRARY_PREFIX "")
 	else()
 		add_library(${PROJECT_NAME} SHARED core/emulator.cpp)

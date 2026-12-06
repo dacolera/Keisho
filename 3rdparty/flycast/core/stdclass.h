@@ -23,6 +23,13 @@ extern const unsigned long PAGE_SIZE;
 #define MAX_PAGE_SIZE 16384
 #elif defined(__APPLE__) && defined(__aarch64__)
 #define PAGE_SIZE 16384
+#elif defined(__PROSPERO__)
+// Keisho: the PS5 has 16 KB pages. With 4 KB assumed, write-protecting one
+// page of game RAM covers its three neighbours too, and lifting it frees
+// blocks that were never discarded: the game then runs stale code.
+#undef PAGE_SIZE
+#undef PAGE_MASK
+#define PAGE_SIZE 16384
 #elif !defined(PAGE_SIZE)
 #define PAGE_SIZE 4096
 #endif

@@ -1311,7 +1311,10 @@ private:
 	std::vector<CC_PS> CC_pars;
 
 	X64RegAlloc regalloc;
-	Xbyak::util::Cpu cpu;
+	// Keisho: one for all blocks. Detecting the CPU runs CPUID a dozen times,
+	// and a compiler is built for every block: on a console that traps CPUID
+	// that was most of the cost of translating a block.
+	static inline const Xbyak::util::Cpu cpu;
 	size_t current_opid;
 	Xbyak::Label exit_block;
 };
