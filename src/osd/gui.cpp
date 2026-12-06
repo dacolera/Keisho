@@ -2055,8 +2055,10 @@ void Gui::page_system(ui::Kit& kit, Config& config)
 
         const Updater::Status status = m_updater->status();
         const std::string     release =
-            status.version.empty() ? std::string() : status.version + " (" + status.build + ")";
-        kit.info(tr("Installed"), nullptr, (std::string(SM2_VERSION) + " (" + Updater::running_build() + ")").c_str());
+            status.build;
+        // The build names the product's release (its tag and what came since);
+        // the engine's own version number says nothing a user can act on.
+        kit.info(tr("Installed"), nullptr, Updater::running_build());
         if (!release.empty()) {
             kit.info(tr("On this channel"), status.date.empty() ? nullptr : status.date.c_str(), release.c_str());
         }
@@ -2141,7 +2143,8 @@ void Gui::page_about(ui::Kit& kit)
         ImGui::Dummy(ImVec2(0.0f, big + ImGui::GetFontSize() + kit.px(8.0f)));
     }
     kit.begin_group(SM2_BRAND);
-    kit.info(tr("Version"), nullptr, SM2_VERSION);
+    kit.info(tr("Version"), nullptr,
+             m_updater != nullptr && m_updater->supported() ? Updater::running_build() : SM2_VERSION);
     kit.info(tr("Copyright"), nullptr, "2025+ Daniel Martin (dmanlfc)");
     kit.info(tr("Licence"), nullptr, tr("GPL-3.0-or-later with additional terms; see LICENSE and NOTICE."));
     kit.end_group();

@@ -218,12 +218,11 @@ void Gui::draw_launch_sequence(Config& config)
 
     // The corners: the version, and the credit.
     {
-        // Where it updates itself, the channel it follows and the build it is
-        // say more than the version, which several builds share.
+        // Where it updates itself: the channel it follows and the build it is,
+        // which names the product's release. The engine's version is not shown.
         char version[128];
         if (m_updater != nullptr && m_updater->supported()) {
-            std::snprintf(version, sizeof version, "%s  /  v%s  /  %s", m_updater->channel().c_str(), SM2_VERSION,
-                          Updater::running_build());
+            std::snprintf(version, sizeof version, "%s  /  %s", m_updater->channel().c_str(), Updater::running_build());
         } else {
             std::snprintf(version, sizeof version, "v%s", SM2_VERSION);
         }
