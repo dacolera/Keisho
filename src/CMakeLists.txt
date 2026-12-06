@@ -22,6 +22,7 @@
 add_library(sm2_core STATIC
     core/archive.cpp
     core/config.cpp
+    core/json.cpp
     core/cpu_topology.cpp
     core/log.cpp
     core/net.cpp
@@ -377,6 +378,126 @@ target_link_libraries(sm2_machines
         sm2_warnings
 )
 
+# sm2_hw_naomi: NAOMI and NAOMI 2 (opt-in: SM2_BUILD_FLYCAST)
+#
+# The emulation is Flycast, built unmodified from 3rdparty/flycast as its
+# libretro library by its own CMake project and loaded at run time, so none of
+# its targets, options or bundled libraries meet Keisho's. The library lands
+# beside the executable.
+if(SM2_BUILD_FLYCAST)
+    if(NOT SM2_BUILD_VULKAN)
+        message(FATAL_ERROR "SM2_BUILD_FLYCAST needs SM2_BUILD_VULKAN: the core draws on the Vulkan backend's device")
+    endif()
+    include(ExternalProject)
+    if(SM2_FLYCAST_STATIC)
+        # No library to load: the core's archives are folded into one object
+        # that shows only the libretro entry points (see the script).
+        set(SM2_FLYCAST_OBJECT "${CMAKE_BINARY_DIR}/flycast/flycast_core.o")
+        set(SM2_FLYCAST_LINKER "${CMAKE_LINKER}")
+        set(SM2_FLYCAST_NM "${CMAKE_NM}")
+        set(SM2_FLYCAST_EXTRA_ARGS "")
+        if(PROSPERO)
+            # The partial link needs --force-group-allocation, which the SDK's
+            # LLD 18 does not have: GNU ld does it, the objects being plain
+            # x86-64 ELF. No OpenGL on the console, and the link checks of a
+            # cross build find C11 Annex K functions that the console's libc
+            # does not have.
+            find_program(SM2_FLYCAST_GNU_LD NAMES ld.bfd REQUIRED)
+            set(SM2_FLYCAST_LINKER "${SM2_FLYCAST_GNU_LD}")
+            set(SM2_FLYCAST_NM "${PS5_PAYLOAD_SDK}/bin/llvm-nm")
+            set(SM2_FLYCAST_EXTRA_ARGS
+                -DUSE_OPENGL=OFF
+                -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
+                -DHAVE_MEMCPY_S=OFF -DHAVE_STRNCPY_S=OFF -DHAVE_STRERROR_S=OFF
+                -DHAVE_STRERRORLEN_S=OFF -DHAVE_SNPRINTF_S=OFF)
+        endif()
+        ExternalProject_Add(flycast_core
+            SOURCE_DIR "${CMAKE_SOURCE_DIR}/3rdparty/flycast"
+            BINARY_DIR "${CMAKE_BINARY_DIR}/flycast"
+            CMAKE_GENERATOR "${CMAKE_GENERATOR}"
+            CMAKE_ARGS
+                -DCMAKE_BUILD_TYPE=Release
+                -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+                -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+                -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+                -DLIBRETRO=ON
+                -DUSE_VULKAN=ON
+                -DUSE_OPENMP=OFF
+                -DKEISHO_STATIC_CORE=ON
+                ${SM2_FLYCAST_EXTRA_ARGS}
+            BUILD_ALWAYS ON
+            BUILD_BYPRODUCTS "${SM2_FLYCAST_OBJECT}"
+            INSTALL_COMMAND "${CMAKE_COMMAND}"
+                "-DBUILD_DIR=${CMAKE_BINARY_DIR}/flycast"
+                "-DOUTPUT=${SM2_FLYCAST_OBJECT}"
+                "-DLINKER=${SM2_FLYCAST_LINKER}"
+                "-DOBJCOPY=${CMAKE_OBJCOPY}"
+                "-DNM=${SM2_FLYCAST_NM}"
+                -P "${CMAKE_SOURCE_DIR}/cmake/FlycastStaticCore.cmake"
+        )
+    else()
+        set(SM2_FLYCAST_LIBRARY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/flycast_libretro${CMAKE_SHARED_LIBRARY_SUFFIX}")
+        ExternalProject_Add(flycast_core
+            SOURCE_DIR "${CMAKE_SOURCE_DIR}/3rdparty/flycast"
+            BINARY_DIR "${CMAKE_BINARY_DIR}/flycast"
+            CMAKE_GENERATOR "${CMAKE_GENERATOR}"
+            CMAKE_ARGS
+                -DCMAKE_BUILD_TYPE=Release
+                -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+                -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
+                -DLIBRETRO=ON
+                -DUSE_VULKAN=ON
+            BUILD_ALWAYS ON
+            BUILD_BYPRODUCTS "${CMAKE_BINARY_DIR}/flycast/flycast_libretro${CMAKE_SHARED_LIBRARY_SUFFIX}"
+            INSTALL_COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${CMAKE_BINARY_DIR}/flycast/flycast_libretro${CMAKE_SHARED_LIBRARY_SUFFIX}"
+                "${SM2_FLYCAST_LIBRARY}"
+        )
+    endif()
+
+    add_library(sm2_hw_naomi STATIC
+        hw/naomi/flycast_core.cpp
+        hw/naomi/naomi.cpp
+    )
+    target_include_directories(sm2_hw_naomi SYSTEM PRIVATE
+        "${CMAKE_SOURCE_DIR}/3rdparty/flycast/core/deps/libretro-common/include"
+    )
+    target_link_libraries(sm2_hw_naomi
+        PUBLIC
+            sm2_hw
+            Vulkan::Vulkan
+        PRIVATE
+            sm2_warnings
+            ${CMAKE_DL_LIBS}
+    )
+    add_dependencies(sm2_hw_naomi flycast_core)
+    if(SM2_FLYCAST_STATIC)
+        target_compile_definitions(sm2_hw_naomi PRIVATE SM2_FLYCAST_STATIC=1)
+        target_link_libraries(sm2_hw_naomi PUBLIC "${SM2_FLYCAST_OBJECT}")
+        # Shader caches collected on the target, linked in so a first run does
+        # not compile them: spirv.cache and vulkan_pipeline.cache, as the core
+        # leaves them in <saves>/flycast/dc. Either may be missing.
+        set(SM2_FLYCAST_SEED_DIR "" CACHE PATH
+            "Folder with spirv.cache and vulkan_pipeline.cache to link into the program")
+        if(SM2_FLYCAST_SEED_DIR)
+            if(EXISTS "${SM2_FLYCAST_SEED_DIR}/spirv.cache")
+                target_compile_definitions(sm2_hw_naomi PRIVATE
+                    SM2_FLYCAST_SPIRV_SEED="${SM2_FLYCAST_SEED_DIR}/spirv.cache")
+                set_property(SOURCE hw/naomi/flycast_core.cpp APPEND PROPERTY
+                    OBJECT_DEPENDS "${SM2_FLYCAST_SEED_DIR}/spirv.cache")
+            endif()
+            if(EXISTS "${SM2_FLYCAST_SEED_DIR}/vulkan_pipeline.cache")
+                target_compile_definitions(sm2_hw_naomi PRIVATE
+                    SM2_FLYCAST_PIPELINE_SEED="${SM2_FLYCAST_SEED_DIR}/vulkan_pipeline.cache")
+                set_property(SOURCE hw/naomi/flycast_core.cpp APPEND PROPERTY
+                    OBJECT_DEPENDS "${SM2_FLYCAST_SEED_DIR}/vulkan_pipeline.cache")
+            endif()
+        endif()
+    endif()
+    target_link_libraries(sm2_machines PUBLIC sm2_hw_naomi)
+    target_compile_definitions(sm2_machines PUBLIC SM2_HAVE_FLYCAST=1)
+endif()
+
 # Deferred so it does not depend on where sm2_cpu_ppc is defined in this file.
 function(sm2_model3_link_ppc)
     if(TARGET sm2_cpu_ppc)
@@ -418,7 +539,9 @@ add_library(sm2_osd STATIC
     osd/i18n.cpp
     osd/indy_board.cpp
     osd/input.cpp
+    osd/http.cpp
     osd/scraper.cpp
+    osd/updater.cpp
     osd/touch_gamepad.cpp
     osd/ui_text.cpp
     osd/ui/kit.cpp
@@ -494,10 +617,32 @@ target_link_libraries(sm2_osd
         sm2_sheenbidi
         sm2_warnings
 )
-# libcurl for the artwork scraper; absent -> scraper compiles to a no-op.
+# The updater: release signatures (TweetNaCl) and the identifier of this build,
+# rewritten at each build from `git describe`.
+target_link_libraries(sm2_osd PRIVATE sm2_tweetnacl)
+set(SM2_BUILD_ID_HEADER "${CMAKE_BINARY_DIR}/generated/build_id.h")
+add_custom_target(sm2_build_id
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_SOURCE_DIR} -DOUTPUT=${SM2_BUILD_ID_HEADER}
+            -P ${CMAKE_SOURCE_DIR}/cmake/BuildId.cmake
+    BYPRODUCTS ${SM2_BUILD_ID_HEADER}
+    COMMENT "Recording the build identifier"
+    VERBATIM)
+add_dependencies(sm2_osd sm2_build_id)
+target_include_directories(sm2_osd PRIVATE "${CMAKE_BINARY_DIR}/generated")
+
+# libcurl for everything that reaches the network (osd/http.cpp: artwork,
+# updates, library sync); absent -> those compile to no-ops.
 if(SM2_HAVE_CURL)
-    target_link_libraries(sm2_osd PRIVATE CURL::libcurl)
+    target_link_libraries(sm2_osd PRIVATE CURL::libcurl sm2_miniz)
     target_compile_definitions(sm2_osd PRIVATE SM2_HAVE_CURL=1)
+    if(PS5 AND SM2_PS5_TITLE)
+        # No certificate store for a title to read: the CA bundle is embedded.
+        target_sources(sm2_osd PRIVATE osd/dns.cpp)
+        set(SM2_HTTP_CA_BUNDLE "${CMAKE_SOURCE_DIR}/ps5/net/cacert.pem")
+        set_source_files_properties(osd/http.cpp PROPERTIES
+            COMPILE_DEFINITIONS "SM2_HTTP_CA_BUNDLE=\"${SM2_HTTP_CA_BUNDLE}\""
+            OBJECT_DEPENDS "${SM2_HTTP_CA_BUNDLE}")
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------
@@ -679,6 +824,11 @@ else()
     install(TARGETS keisho RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     install(FILES "${CMAKE_SOURCE_DIR}/data/games.xml"
             DESTINATION "${CMAKE_INSTALL_DATADIR}/keisho")
+    if(SM2_BUILD_FLYCAST AND NOT SM2_FLYCAST_STATIC)
+        # A fixed "lib", not CMAKE_INSTALL_LIBDIR: the executable looks for
+        # the core in ../lib, and an AppDir keeps its libraries there.
+        install(PROGRAMS "${SM2_FLYCAST_LIBRARY}" DESTINATION "lib")
+    endif()
     install(DIRECTORY "${CMAKE_SOURCE_DIR}/data/lang"
             DESTINATION "${CMAKE_INSTALL_DATADIR}/keisho"
             FILES_MATCHING PATTERN "*.po" PATTERN "*.ttf" PATTERN "OFL.txt")

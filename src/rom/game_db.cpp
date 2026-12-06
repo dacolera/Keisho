@@ -283,6 +283,9 @@ constexpr u32 kModel3RamSize = 0x00800000;
     if (text == "model2c") { *out = Board::Model2C; return true; }
     if (text == "model1")  { *out = Board::Model1;  return true; }
     if (text == "model3")  { *out = Board::Model3;  return true; }
+    if (text == "naomi")   { *out = Board::Naomi;   return true; }
+    if (text == "naomi2")  { *out = Board::Naomi2;  return true; }
+    if (text == "atomiswave") { *out = Board::Atomiswave; return true; }
     return false;
 }
 
@@ -519,6 +522,9 @@ std::optional<std::string> GameDatabase::locate()
 #if defined(__PROSPERO__)
     // A PS5 native title's own folder, then a homebrew's: beside the eboot.
     candidates.emplace_back("/app0/games.xml");
+    // The folder install by its real path: /app0 does not always show it,
+    // and it is where an update puts a new games.xml.
+    candidates.emplace_back("/data/homebrew/PPSA99640/games.xml");
     candidates.emplace_back("/data/homebrew/Keisho/games.xml");
     candidates.emplace_back("/data/keisho/games.xml");
 #endif

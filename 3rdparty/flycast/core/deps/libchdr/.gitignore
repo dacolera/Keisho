@@ -1,0 +1,5 @@
+*.o
+*.d
+build/
+# Keisho: the bundled zstd is built from this folder.
+!deps/zstd-1.5.6/build/

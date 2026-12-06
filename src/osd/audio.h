@@ -74,7 +74,21 @@ public:
     static constexpr u32 kTargetQueuedMilliseconds = 120;
     static constexpr u32 kMaxQueuedMilliseconds    = 240;
 
+    /// The queue depth to hold, in place of kTargetQueuedMilliseconds: less is a
+    /// shorter delay between picture and sound, and less room for a slow frame.
+    /// Set before init(). The ceiling follows at twice the target.
+    void set_target_milliseconds(u32 milliseconds)
+    {
+        m_target_ms = milliseconds < kMinTargetMilliseconds   ? kMinTargetMilliseconds
+                      : milliseconds > kMaxQueuedMilliseconds ? kMaxQueuedMilliseconds
+                                                              : milliseconds;
+    }
+    [[nodiscard]] u32 target_milliseconds() const { return m_target_ms; }
+    static constexpr u32 kMinTargetMilliseconds = 40;
+
 private:
+    u32 m_target_ms = kTargetQueuedMilliseconds;
+
     /// Remove DC the way the cabinet's AC-coupled output stage does.
     void block_dc(std::span<const s16> samples);
 

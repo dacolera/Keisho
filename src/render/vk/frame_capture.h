@@ -45,8 +45,13 @@ public:
     /// Record a copy of `image` into the readback buffer.
     ///
     /// Call with a command buffer open and outside any rendering scope. The image
-    /// must be in COLOR_ATTACHMENT_OPTIMAL and is left in it.
-    [[nodiscard]] bool record(VkImage image, VkExtent2D extent, VkFormat format);
+    /// must be in `layout` and is left in it: COLOR_ATTACHMENT_OPTIMAL for the
+    /// native frame, SHADER_READ_ONLY_OPTIMAL for a picture another renderer
+    /// finished (PresentPass::set_external). save() gives the picture
+    /// `rotation` quarter turns counter-clockwise, as it is shown.
+    [[nodiscard]] bool record(VkImage image, VkExtent2D extent, VkFormat format,
+                              VkImageLayout layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                              u32 rotation = 0);
 
     /// Write what was captured. Only valid once the submission has completed, so
     /// the caller must have waited on the frame or on the device.
@@ -63,6 +68,7 @@ private:
 
     VkExtent2D m_extent{0, 0};
     VkFormat   m_format = VK_FORMAT_UNDEFINED;
+    u32        m_rotation = 0;
     bool       m_valid  = false;
 };
 

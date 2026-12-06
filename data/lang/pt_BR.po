@@ -3114,6 +3114,161 @@ msgstr ""
 #, no-c-format
 msgid "black, white and yellow; heavier lines"
 msgstr ""
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Updates"
+msgstr "Atualizações"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Stable"
+msgstr "Estável"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Experimental"
+msgstr "Experimental"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Development"
+msgstr "Desenvolvimento"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid ""
+"Stable only takes what has been proven on the other channels. Experimental "
+"gets features sooner, and with them the chance of one game improving while "
+"another gets worse. Development takes everything as it is written."
+msgstr ""
+"O Estável só recebe o que já foi comprovado nos outros canais. O "
+"Experimental recebe novidades antes, e com elas o risco de um jogo melhorar "
+"enquanto outro piora. O Desenvolvimento recebe tudo, conforme é escrito."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Channel"
+msgstr "Canal"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Which releases this copy follows."
+msgstr "Quais versões esta cópia acompanha."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid ""
+"Looking only asks what the channel's release is. Nothing is downloaded or "
+"installed until you choose Install."
+msgstr ""
+"Verificar só consulta qual é a versão do canal. Nada é baixado nem instalado "
+"até você escolher Instalar."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Check at start"
+msgstr "Verificar ao abrir"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Look for an update when Keisho opens."
+msgstr "Procura uma atualização quando o Keisho abre."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Installed"
+msgstr "Instalada"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "On this channel"
+msgstr "Neste canal"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "In this release"
+msgstr "Nesta versão"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Looking for an update..."
+msgstr "Procurando atualização..."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "This is the channel's release."
+msgstr "Esta já é a versão do canal."
+
+#: src/osd/gui.cpp
+#, c-format
+msgid "An update is ready to download: %zu file(s), %.1f MiB."
+msgstr "Há uma atualização para baixar: %zu arquivo(s), %.1f MiB."
+
+#: src/osd/gui.cpp
+#, c-format
+msgid "Downloading: %.1f of %.1f MiB."
+msgstr "Baixando: %.1f de %.1f MiB."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Installed. Close Keisho and open it again to finish."
+msgstr "Instalada. Feche o Keisho e abra de novo para concluir."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Update"
+msgstr "Atualização"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "What is already downloaded is kept for the next try."
+msgstr "O que já foi baixado fica guardado para a próxima tentativa."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Install"
+msgstr "Instalar"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Check again"
+msgstr "Verificar de novo"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "The current version is kept, to go back to."
+msgstr "A versão atual fica guardada, para poder voltar."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Check now"
+msgstr "Verificar agora"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Restore"
+msgstr "Restaurar"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid ""
+"Puts back the program that the last update replaced. The one running now is "
+"kept in its place, so restoring again undoes this."
+msgstr ""
+"Traz de volta o programa que a última atualização substituiu. O que está "
+"rodando agora fica guardado no lugar dele, então restaurar de novo desfaz "
+"isto."
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Earlier version"
+msgstr "Versão anterior"
+
+#: src/osd/gui.cpp
+#, no-c-format
+msgid "Go back to the program from before the last update."
+msgstr "Volta ao programa de antes da última atualização."
+
 
 #, no-c-format
 #~ msgid "Show bindings"

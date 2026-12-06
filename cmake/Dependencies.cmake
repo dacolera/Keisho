@@ -283,6 +283,20 @@ else()
     target_compile_options(sm2_stb PRIVATE -w)
 endif()
 
+# ---------------------------------------------------------------------------
+# TweetNaCl: Ed25519 and SHA-512, for verifying a release before installing it
+# ---------------------------------------------------------------------------
+# Two public-domain files with no repository of their own, so they are
+# committed like the LZMA SDK. release/keisho-sign.c signs with the same.
+add_library(sm2_tweetnacl STATIC "${CMAKE_SOURCE_DIR}/3rdparty/tweetnacl/tweetnacl.c")
+target_include_directories(sm2_tweetnacl SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/3rdparty/tweetnacl")
+set_target_properties(sm2_tweetnacl PROPERTIES C_STANDARD 11)
+if(MSVC)
+    target_compile_options(sm2_tweetnacl PRIVATE /w)
+else()
+    target_compile_options(sm2_tweetnacl PRIVATE -w)
+endif()
+
 if(NOT SM2_CORE_ONLY)  # the window, GUI and GPU side; the core-only (PS5 bench) build skips it
 # ---------------------------------------------------------------------------
 # libcurl — HTTP for the game picker's artwork scraper (soft dependency)
@@ -290,10 +304,17 @@ if(NOT SM2_CORE_ONLY)  # the window, GUI and GPU side; the core-only (PS5 bench)
 # System-preferred and optional: without it the scraper's networking compiles
 # out (SM2_HAVE_CURL undefined) and the picker runs offline. Hence no vendored
 # fallback and no fatal error when absent.
-if(NOT ANDROID)
+if(PS5 AND SM2_PS5_TITLE)
+    # No libcurl on the console: the title builds its own, over mbedTLS.
+    include("${CMAKE_SOURCE_DIR}/ps5/net/PS5Net.cmake")
+    sm2_prepare_ps5_net()
+elseif(NOT ANDROID)
     find_package(CURL QUIET)
 endif()
-if(CURL_FOUND)
+if(PS5 AND SM2_PS5_TITLE)
+    set(SM2_HAVE_CURL TRUE)
+    set(SM2_CURL_ORIGIN "built from source, mbedTLS (ps5/net)")
+elseif(CURL_FOUND)
     set(SM2_HAVE_CURL TRUE)
     set(SM2_CURL_ORIGIN "system (${CURL_VERSION_STRING})")
 else()

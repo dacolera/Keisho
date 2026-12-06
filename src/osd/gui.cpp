@@ -26,6 +26,7 @@
 #include "osd/pad_hints.h"
 #include "osd/input.h"
 #include "osd/scraper.h"
+#include "osd/updater.h"
 #include "osd/touch_gamepad.h"
 #include "osd/ui_text.h"
 #include "render/geometry.h"
@@ -1267,6 +1268,23 @@ void Gui::page_display(ui::Kit& kit, Config& config, const std::vector<std::stri
                        kScales, scale, {.disabled = m_software_only})) {
             config.render_scale = static_cast<u32>(scale + 1);
         }
+        // The Flycast systems draw 640x480 natively, so the same factor is a
+        // larger picture: each has its own, automatic by default.
+        static constexpr std::array<const char*, 9> kOwnScales = {N_("Automatic"), "1x", "2x", "3x", "4x",
+                                                                  "5x", "6x", "7x", "8x"};
+        const auto own_scale = [&](const char* label, u32& value) {
+            int choice = static_cast<int>(std::min<u32>(value, 8));
+            kit.tip(tr("Internal resolution for this system, times its native 640x480. Automatic follows the "
+                       "scale above up to 4x, which already exceeds a 4K screen. Applies when the next game "
+                       "starts."));
+            if (kit.choice(label, tr("4x fills a 4K display. Higher costs GPU time for little gain."), kOwnScales,
+                           choice, {.disabled = m_software_only})) {
+                value = static_cast<u32>(choice);
+            }
+        };
+        own_scale(tr("NAOMI render scale"), config.naomi_render_scale);
+        own_scale(tr("NAOMI 2 render scale"), config.naomi2_render_scale);
+        own_scale(tr("Atomiswave render scale"), config.atomiswave_render_scale);
     }
     {
         static constexpr std::array<const char*, 4> kMethods = {N_("Nearest"), N_("Bilinear"), N_("Sharp"), N_("Integer")};
@@ -1866,6 +1884,16 @@ void Gui::page_paths(ui::Kit& kit, Config& config)
             suggested_bezel_start(config.model3_bezel_dir, config.model3_rom_dir));
     kit.end_group();
 
+    kit.begin_group("NAOMI");
+    kit.tip(tr("Folders for NAOMI, NAOMI 2 and Atomiswave ROMs. A GD-ROM game keeps its disc image in a folder named after the set, beside the archive."));
+    dir_row(tr("NAOMI ROM folder"), nullptr, config.naomi_rom_dir, DirPickerTarget::NaomiRomDir,
+            tr("Only NAOMI games are scanned and shown from this folder."), tr("not set"));
+    dir_row(tr("NAOMI 2 ROM folder"), nullptr, config.naomi2_rom_dir, DirPickerTarget::Naomi2RomDir,
+            tr("Only NAOMI 2 games are scanned and shown from this folder."), tr("not set"));
+    dir_row(tr("Atomiswave ROM folder"), nullptr, config.atomiswave_rom_dir, DirPickerTarget::AtomiswaveRomDir,
+            tr("Only Atomiswave games are scanned and shown from this folder."), tr("not set"));
+    kit.end_group();
+
     kit.begin_group(tr("Saves and pictures"));
 #if defined(__ANDROID__)
     {
@@ -2017,6 +2045,98 @@ void Gui::page_system(ui::Kit& kit, Config& config)
         }
     }
     kit.end_group();
+
+    if (m_updater != nullptr && m_updater->supported()) {
+        kit.begin_group(tr("Updates"));
+        {
+            static constexpr std::array<const char*, 3> kChannels = {N_("Stable"), N_("Experimental"),
+                                                                     N_("Development")};
+            static constexpr std::array<const char*, 3> kKeys     = {"stable", "experimental", "dev"};
+            int channel = 0;
+            for (size_t i = 0; i < kKeys.size(); ++i) {
+                if (config.update_channel == kKeys[i]) channel = static_cast<int>(i);
+            }
+            kit.tip(tr("Stable only takes what has been proven on the other channels. Experimental gets "
+                       "features sooner, and with them the chance of one game improving while another gets "
+                       "worse. Development takes everything as it is written."));
+            if (kit.choice(tr("Channel"), tr("Which releases this copy follows."), tr_all(kChannels), channel)) {
+                config.update_channel = kKeys[static_cast<size_t>(channel)];
+                m_updater->set_channel(config.update_channel);
+                m_updater->check();
+            }
+        }
+        kit.tip(tr("Looking only asks what the channel's release is. Nothing is downloaded or installed until "
+                   "you choose Install."));
+        kit.toggle(tr("Check at start"), tr("Look for an update when Keisho opens."), config.update_check);
+
+        const Updater::Status status = m_updater->status();
+        const std::string     release =
+            status.version.empty() ? std::string() : status.version + " (" + status.build + ")";
+        kit.info(tr("Installed"), nullptr, (std::string(SM2_VERSION) + " (" + Updater::running_build() + ")").c_str());
+        if (!release.empty()) {
+            kit.info(tr("On this channel"), status.date.empty() ? nullptr : status.date.c_str(), release.c_str());
+        }
+        if (!status.notes.empty() && status.state == Updater::State::Available) {
+            kit.paragraph(tr("In this release"), status.notes.c_str());
+        }
+        switch (status.state) {
+        case Updater::State::Idle: break;
+        case Updater::State::Checking:
+            kit.status(tr("Looking for an update..."), kit.palette().warn);
+            break;
+        case Updater::State::UpToDate:
+            kit.status(tr("This is the channel's release."), kit.palette().good);
+            break;
+        case Updater::State::Available:
+            kit.status(trf("An update is ready to download: %zu file(s), %.1f MiB.", status.files,
+                           static_cast<double>(status.bytes_total) / (1024.0 * 1024.0))
+                           .c_str(),
+                       kit.palette().warn);
+            break;
+        case Updater::State::Installing:
+            kit.status(trf("Downloading: %.1f of %.1f MiB.",
+                           static_cast<double>(status.bytes_done) / (1024.0 * 1024.0),
+                           static_cast<double>(status.bytes_total) / (1024.0 * 1024.0))
+                           .c_str(),
+                       kit.palette().warn);
+            break;
+        case Updater::State::Installed:
+            kit.status(tr("Installed. Close Keisho and open it again to finish."), kit.palette().good);
+            break;
+        case Updater::State::Failed:
+            kit.status(status.error.c_str(), kit.palette().bad);
+            break;
+        }
+
+        const bool busy = status.state == Updater::State::Checking || status.state == Updater::State::Installing;
+        if (status.state == Updater::State::Installing) {
+            const std::array<const char*, 1> labels = {tr("Cancel")};
+            if (kit.actions(tr("Update"), tr("What is already downloaded is kept for the next try."), labels) == 0) {
+                m_updater->stop();
+            }
+        } else if (status.state == Updater::State::Available) {
+            const std::array<const char*, 2> labels = {tr("Install"), tr("Check again")};
+            const int clicked = kit.actions(tr("Update"), tr("The current version is kept, to go back to."), labels,
+                                            {}, ui::Kit::Tone::Primary);
+            if (clicked == 0) m_updater->install();
+            if (clicked == 1) m_updater->check();
+        } else {
+            const std::array<const char*, 1> labels  = {tr("Check now")};
+            const std::array<bool, 1>        enabled = {!busy};
+            if (kit.actions(tr("Update"), nullptr, labels, enabled) == 0) m_updater->check();
+        }
+        if (m_updater->has_previous() && !busy) {
+            const std::array<const char*, 1> labels = {tr("Restore")};
+            kit.tip(tr("Puts back the program that the last update replaced. The one running now is kept in "
+                       "its place, so restoring again undoes this."));
+            if (kit.actions(tr("Earlier version"), tr("Go back to the program from before the last update."),
+                            labels) == 0) {
+                std::string error;
+                if (!m_updater->restore_previous(&error)) SM2_WARN("gui: %s", error.c_str());
+            }
+        }
+        kit.end_group();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2072,6 +2192,7 @@ void Gui::page_about(ui::Kit& kit)
     kit.info(tr("Gamepad picture"), nullptr, tr("Xelu's Free Controller Prompts (Nicolae Berbece), CC0"));
     kit.info("Noto Sans", nullptr, tr("the menu's font (The Noto Project Authors), OFL 1.1"));
     kit.info("libcurl", nullptr, tr("artwork fetching (optional)"));
+    kit.info("TweetNaCl", nullptr, "release signatures (D. J. Bernstein, T. Lange, P. Schwabe et al.)");
     kit.info("HarfBuzz", nullptr, tr("text shaping for translations"));
     kit.info("SheenBidi", nullptr, tr("right-to-left text layout (Muhammad Tayyab Akram)"));
     kit.info("ArcadeDB", nullptr, tr("game artwork and descriptions (adb.arcadeitalia.net, by Motoschifo)"));
@@ -2415,6 +2536,8 @@ constexpr Slot kSlots[] = {
     {N_("Coin"),        SlotKind::Button, static_cast<u32>(Config::PadRole::Coin),      0},
     {N_("Accelerator"), SlotKind::Pedal,  static_cast<u32>(Config::PadAxisRole::Accel), 1},
     {N_("Gear Up"),     SlotKind::Button, static_cast<u32>(Config::PadRole::GearUp),    1},
+    {N_("Button 6"),    SlotKind::Button, static_cast<u32>(Config::PadRole::Button6),   1},
+    {N_("Button 5"),    SlotKind::Button, static_cast<u32>(Config::PadRole::Button5),   1},
     {N_("Button 4"),    SlotKind::Button, static_cast<u32>(Config::PadRole::Button4),   1},
     {N_("Button 3"),    SlotKind::Button, static_cast<u32>(Config::PadRole::Button3),   1},
     {N_("Button 2"),    SlotKind::Button, static_cast<u32>(Config::PadRole::Button2),   1},
@@ -4887,6 +5010,9 @@ const char* Gui::dir_picker_target_name(DirPickerTarget target)
         case DirPickerTarget::Model1RomDir:     return "model1_rom_dir";
         case DirPickerTarget::Model2RomDir:     return "model2_rom_dir";
         case DirPickerTarget::Model3RomDir:     return "model3_rom_dir";
+        case DirPickerTarget::NaomiRomDir:      return "naomi_rom_dir";
+        case DirPickerTarget::Naomi2RomDir:     return "naomi2_rom_dir";
+        case DirPickerTarget::AtomiswaveRomDir: return "atomiswave_rom_dir";
         case DirPickerTarget::Model1ArtworkDir: return "model1_artwork_dir";
         case DirPickerTarget::Model2ArtworkDir: return "model2_artwork_dir";
         case DirPickerTarget::Model3ArtworkDir: return "model3_artwork_dir";
@@ -5055,7 +5181,10 @@ void Gui::refresh_dir_picker_entries()
         }
         const bool want_rom = m_dir_picker_target == DirPickerTarget::Model1RomDir
                            || m_dir_picker_target == DirPickerTarget::Model2RomDir
-                           || m_dir_picker_target == DirPickerTarget::Model3RomDir;
+                           || m_dir_picker_target == DirPickerTarget::Model3RomDir
+                           || m_dir_picker_target == DirPickerTarget::NaomiRomDir
+                           || m_dir_picker_target == DirPickerTarget::Naomi2RomDir
+                           || m_dir_picker_target == DirPickerTarget::AtomiswaveRomDir;
         const bool want_img = m_dir_picker_target == DirPickerTarget::Model1ArtworkDir
                            || m_dir_picker_target == DirPickerTarget::Model2ArtworkDir
                            || m_dir_picker_target == DirPickerTarget::Model3ArtworkDir
@@ -5222,7 +5351,10 @@ void Gui::draw_dir_picker_popup(Config& config)
 
     const bool is_rom_picker = m_dir_picker_target == DirPickerTarget::Model1RomDir
                             || m_dir_picker_target == DirPickerTarget::Model2RomDir
-                            || m_dir_picker_target == DirPickerTarget::Model3RomDir;
+                            || m_dir_picker_target == DirPickerTarget::Model3RomDir
+                            || m_dir_picker_target == DirPickerTarget::NaomiRomDir
+                            || m_dir_picker_target == DirPickerTarget::Naomi2RomDir
+                            || m_dir_picker_target == DirPickerTarget::AtomiswaveRomDir;
     const bool is_cover_picker = m_dir_picker_target == DirPickerTarget::Model1ArtworkDir
                               || m_dir_picker_target == DirPickerTarget::Model2ArtworkDir
                               || m_dir_picker_target == DirPickerTarget::Model3ArtworkDir;
@@ -5295,6 +5427,9 @@ void Gui::draw_dir_picker_popup(Config& config)
                             case DirPickerTarget::Model1RomDir: config.model1_rom_dir = current.string(); break;
                             case DirPickerTarget::Model2RomDir: config.model2_rom_dir = current.string(); break;
                             case DirPickerTarget::Model3RomDir: config.model3_rom_dir = current.string(); break;
+                            case DirPickerTarget::NaomiRomDir:  config.naomi_rom_dir = current.string(); break;
+                            case DirPickerTarget::Naomi2RomDir: config.naomi2_rom_dir = current.string(); break;
+                            case DirPickerTarget::AtomiswaveRomDir: config.atomiswave_rom_dir = current.string(); break;
                             default: break;
                         }
                         m_rescan_requested  = true;
@@ -5330,6 +5465,18 @@ void Gui::draw_dir_picker_popup(Config& config)
             case DirPickerTarget::Model3RomDir:
                 config.model3_rom_dir = m_dir_picker_path;
                 m_rescan_requested    = true;
+                break;
+            case DirPickerTarget::NaomiRomDir:
+                config.naomi_rom_dir = m_dir_picker_path;
+                m_rescan_requested   = true;
+                break;
+            case DirPickerTarget::Naomi2RomDir:
+                config.naomi2_rom_dir = m_dir_picker_path;
+                m_rescan_requested    = true;
+                break;
+            case DirPickerTarget::AtomiswaveRomDir:
+                config.atomiswave_rom_dir = m_dir_picker_path;
+                m_rescan_requested        = true;
                 break;
             case DirPickerTarget::Model1ArtworkDir:
                 config.model1_artwork_dir = m_dir_picker_path;
@@ -5367,6 +5514,9 @@ void Gui::draw_dir_picker_popup(Config& config)
                 case DirPickerTarget::Model1RomDir:     config.model1_rom_dir.clear();     break;
                 case DirPickerTarget::Model2RomDir:     config.model2_rom_dir.clear();     break;
                 case DirPickerTarget::Model3RomDir:     config.model3_rom_dir.clear();     break;
+                case DirPickerTarget::NaomiRomDir:      config.naomi_rom_dir.clear();      break;
+                case DirPickerTarget::Naomi2RomDir:     config.naomi2_rom_dir.clear();     break;
+                case DirPickerTarget::AtomiswaveRomDir: config.atomiswave_rom_dir.clear(); break;
                 case DirPickerTarget::Model1ArtworkDir: config.model1_artwork_dir.clear(); break;
                 case DirPickerTarget::Model2ArtworkDir: config.model2_artwork_dir.clear(); break;
                 case DirPickerTarget::Model3ArtworkDir: config.model3_artwork_dir.clear(); break;
@@ -5873,6 +6023,10 @@ void Gui::draw_rom_folders_modal(const ui::Palette& p, Config& config)
                    suggested_cover_start(config.model3_artwork_dir, config.model3_rom_dir));
         folder_row(tr("Model 3 bezels folder"), config.model3_bezel_dir, DirPickerTarget::Model3BezelDir,
                    suggested_bezel_start(config.model3_bezel_dir, config.model3_rom_dir), false);
+        system_header("NAOMI");
+        folder_row(tr("NAOMI ROM folder"), config.naomi_rom_dir, DirPickerTarget::NaomiRomDir);
+        folder_row(tr("NAOMI 2 ROM folder"), config.naomi2_rom_dir, DirPickerTarget::Naomi2RomDir);
+        folder_row(tr("Atomiswave ROM folder"), config.atomiswave_rom_dir, DirPickerTarget::AtomiswaveRomDir);
     }
     ImGui::EndChild();
     ImGui::PopStyleVar();
@@ -6046,7 +6200,7 @@ void Gui::ensure_system_art()
 #if defined(__PROSPERO__)
     dirs.emplace_back("/app0/systems");
 #endif
-    static constexpr std::array<const char*, 3> kStems = {"model1", "model2", "model3"};
+    static constexpr std::array<const char*, kSystemCount> kStems = {"model1", "model2", "model3", "naomi", "naomi2", "atomiswave"};
     const auto load = [&](const std::string& stem, std::initializer_list<const char*> exts, SystemArt* out) {
         for (const fs::path& dir : dirs) {
             for (const char* ext : exts) {
@@ -6163,8 +6317,9 @@ void Gui::draw_picker(Config& config)
     const ImGuiIO& io   = ImGui::GetIO();
 
     // -- the games shown: by system and by the search ------------------------
-    static constexpr std::array<const char*, 4> kSystems = {N_("All"), "Model 1", "Model 2", "Model 3"};
-    const std::array<const char*, 4>            systems  = tr_all(kSystems);
+    static constexpr std::array<const char*, 7> kSystems = {N_("All"), "Model 1", "Model 2", "Model 3",
+                                                            "NAOMI", "NAOMI 2", "Atomiswave"};
+    const std::array<const char*, 7>            systems  = tr_all(kSystems);
     std::string needle = m_picker_search;
     std::transform(needle.begin(), needle.end(), needle.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -6304,6 +6459,9 @@ void Gui::draw_picker(Config& config)
         const std::string active_dir = m_picker_system == 1 ? config.model1_rom_dir
                                      : m_picker_system == 3 ? config.model3_rom_dir
                                      : m_picker_system == 2 ? config.model2_rom_dir
+                                     : m_picker_system == 4 ? config.naomi_rom_dir
+                                     : m_picker_system == 5 ? config.naomi2_rom_dir
+                                     : m_picker_system == 6 ? config.atomiswave_rom_dir
                                                             : std::string();
         std::string empty_msg;
         if (filtering_search) {
@@ -6314,6 +6472,12 @@ void Gui::draw_picker(Config& config)
             empty_msg = tr("No Model 2 ROMs found in the Model 2 folder.");
         } else if (m_picker_system == 3) {
             empty_msg = tr("No Model 3 ROMs found in the Model 3 folder.");
+        } else if (m_picker_system == 4) {
+            empty_msg = tr("No NAOMI ROMs found in the NAOMI folder.");
+        } else if (m_picker_system == 5) {
+            empty_msg = tr("No NAOMI 2 ROMs found in the NAOMI 2 folder.");
+        } else if (m_picker_system == 6) {
+            empty_msg = tr("No Atomiswave ROMs found in the Atomiswave folder.");
         } else {
             empty_msg = tr("No Model 1, 2 or 3 ROM archives were found. Select a ROM folder for each system.");
         }
@@ -6328,11 +6492,14 @@ void Gui::draw_picker(Config& config)
             ny += dsz.y + kit.px(12.0f);
         }
         float bx = e0.x + pad;
-        if (m_picker_system == 1 || m_picker_system == 2 || m_picker_system == 3) {
+        if (m_picker_system >= 1 && m_picker_system <= kSystemCount) {
             const char* browse_lbl = tr("Browse ROMs / archives...");
             if (kit.button_at(browse_lbl, ImVec2(bx, ny), ui::Kit::Tone::Primary)) {
                 const DirPickerTarget tgt = m_picker_system == 1 ? DirPickerTarget::Model1RomDir
                                           : m_picker_system == 3 ? DirPickerTarget::Model3RomDir
+                                          : m_picker_system == 4 ? DirPickerTarget::NaomiRomDir
+                                          : m_picker_system == 5 ? DirPickerTarget::Naomi2RomDir
+                                          : m_picker_system == 6 ? DirPickerTarget::AtomiswaveRomDir
                                                                  : DirPickerTarget::Model2RomDir;
                 open_dir_picker(tgt, active_dir);
             }

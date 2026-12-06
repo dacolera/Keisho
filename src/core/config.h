@@ -159,6 +159,23 @@ struct Config {
     /// backends only; takes effect on the next launch.
     u32 render_scale = 1;
 
+    /// The same for the systems the Flycast core runs, whose native picture is
+    /// 640x480 rather than 496x384: 1..render::kMaxRenderScale, or 0 for
+    /// automatic, which follows render_scale up to kAutoFlycastScaleCap. Beyond
+    /// that the picture is larger than a 4K screen and only costs GPU time.
+    /// Takes effect when the next game starts.
+    u32 naomi_render_scale      = 0;
+    u32 naomi2_render_scale     = 0;
+    u32 atomiswave_render_scale = 0;
+    static constexpr u32 kAutoFlycastScaleCap = 4;
+
+    /// What a setting above comes to, given the general scale.
+    [[nodiscard]] u32 flycast_scale(u32 setting) const
+    {
+        return setting != 0 ? setting : render_scale < kAutoFlycastScaleCap ? render_scale
+                                                                             : kAutoFlycastScaleCap;
+    }
+
     /// Present-stage magnification and shape; both take effect live.
     ScalingMethod scaling_method = ScalingMethod::Nearest;
     AspectMode    aspect_mode    = AspectMode::FourThree;
@@ -407,7 +424,9 @@ struct Config {
     /// stay on the Guide chord, so they are not here. Keep kCount last.
     enum class PadRole : u32 {
         Button1, Button2, Button3, Button4, Up, Down, Left, Right,
-        Start, Coin, GearUp, GearDown, kCount
+        Start, Coin, GearUp, GearDown,
+        Button5, Button6,  ///< six-button panels (NAOMI); after the rest so saved layouts keep their order
+        kCount
     };
     static constexpr u32 kPadRoleCount = static_cast<u32>(PadRole::kCount);
 
@@ -435,9 +454,9 @@ struct Config {
         /// East 1, West 2, North 3, Back 4, Start 6, LeftShoulder 9,
         /// RightShoulder 10, DpadUp 11, DpadDown 12, DpadLeft 13, DpadRight 14.
         std::array<std::array<s32, kPadRoleCount>, 2> buttons = {{
-            // B1  B2  B3  B4  Up  Dn  Lf  Rt  Start Coin GearUp GearDown
-            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9 },
-            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9 },
+            // B1  B2  B3  B4  Up  Dn  Lf  Rt  Start Coin GearUp GearDown B5  B6
+            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9,      9, 10 },
+            {  0,  1,  2,  3, 11, 12, 13, 14,  6,   4,   10,    9,      9, 10 },
         }};
 
         /// The SDL_GamepadAxis bound to each analogue role, per player, and
@@ -517,6 +536,11 @@ struct Config {
 
     // -- audio -------------------------------------------------------------
 
+    /// Audio held in the queue ahead of the device, in milliseconds: the delay
+    /// between picture and sound. Lower is tighter and leaves less room for a
+    /// slow frame before the sound breaks up.
+    u32 audio_latency_ms = 120;
+
     /// Per-game volume; off plays every game at its default level.
     bool game_volume = false;
 
@@ -581,6 +605,12 @@ struct Config {
 
     /// Model 3 ROM archives; empty means model2_rom_dir holds them too.
     std::string model3_rom_dir;
+    /// NAOMI and NAOMI 2 ROM folders (the Flycast core). GD-ROM sets keep
+    /// their .chd in a folder named after the set, beside the archive.
+    std::string naomi_rom_dir;
+    std::string naomi2_rom_dir;
+    /// Sammy Atomiswave ROM folder (the Flycast core).
+    std::string atomiswave_rom_dir;
 
     /// Per-system local cover artwork folders (image filename matches ROM stem).
     std::string model1_artwork_dir;
@@ -618,6 +648,26 @@ struct Config {
     /// Let the game picker fetch art/descriptions from ArcadeDB. Off keeps
     /// Keisho offline; the picker still lists and launches every game.
     bool scrape_artwork = true;
+
+    /// The DNS server to ask before the public ones, as a dotted IPv4 address;
+    /// empty for none. Only the PS5 title resolves names itself, so it is the
+    /// only build that reads this: set it on a network that lets nothing but
+    /// its own resolver out.
+    std::string dns_server;
+
+    // -- updates -----------------------------------------------------------
+
+    /// The release channel Keisho updates itself from: "stable" (only what has
+    /// been through the experimental channel), "experimental" (features ahead
+    /// of stable, at some risk) or "dev" (everything, as it lands).
+    std::string update_channel = "stable";
+    /// Look for an update when Keisho starts. Looking never installs one.
+    bool update_check = true;
+    /// Where the channels are published: `<update_url>/channel-<channel>/`.
+    std::string update_url = "https://github.com/dacolera/Keisho/releases/download";
+    /// The folder Keisho is installed in, when it is not where it is expected
+    /// (on the PS5, /data/homebrew/PPSA99640). Empty means look for it.
+    std::string update_install_dir;
 
     // -- diagnostics -------------------------------------------------------
 

@@ -260,9 +260,18 @@ Third-party dependencies
     (ImGui's copy, also used to draw shaped glyphs)
   HarfBuzz                  — Old MIT licence   — Behdad Esfahbod et al.
   SheenBidi                 — Apache-2.0        — Muhammad Tayyab Akram
+  TweetNaCl: public domain, Daniel J. Bernstein, Tanja Lange, Peter Schwabe
+    et al. (3rdparty/tweetnacl; Ed25519 and SHA-512, to verify a release
+    before the updater installs it)
   libcurl                   — curl licence      — Daniel Stenberg et al.
     (optional, for the game picker's artwork scraping; linked from the
-    system, not vendored under 3rdparty/)
+    system, not vendored under 3rdparty/. The PS5 title builds its own
+    copy from source at configure time, see ps5/net/PS5Net.cmake)
+  Mbed TLS (PS5 title only): Apache-2.0 or GPL-2.0-or-later, The Mbed TLS
+    Contributors (built from source at configure time, the TLS layer under
+    the title's libcurl)
+  CA certificate bundle (PS5 title only): MPL-2.0, Mozilla, as extracted and
+    published by the curl project (ps5/net/cacert.pem, embedded in the title)
   Noto Sans                 — SIL OFL 1.1       — The Noto Project Authors
     (the menu's font: a Latin, Greek and Cyrillic subset embedded from
     src/osd/assets/notosans_ui.ttf; and the Thai, Devanagari, Bengali, Tamil

@@ -244,6 +244,19 @@ void ps5_elevate()
 
 }  // namespace
 
+std::string ps5_title_dir()
+{
+    std::vector<std::string> candidates = {"/data/homebrew/PPSA99640"};
+    for (int usb = 0; usb < 8; ++usb) {
+        candidates.push_back("/mnt/usb" + std::to_string(usb) + "/homebrew/PPSA99640");
+    }
+    for (const std::string& dir : candidates) {
+        std::error_code ec;
+        if (std::filesystem::exists(std::filesystem::path(dir) / "eboot.bin", ec)) return dir;
+    }
+    return {};
+}
+
 void ps5_prepare_environment(const char* argv0)
 {
 #if defined(SM2_PS5_TITLE)
@@ -279,6 +292,11 @@ void ps5_prepare_environment(const char* argv0)
 #if defined(SM2_PS5_TITLE)
     // A native title: the folder it was installed from is mounted at /app0.
     candidates.emplace_back("/app0");
+    // The folder install by its real path: /app0 does not always show it, and
+    // it is where an update puts a new games.xml.
+    if (const std::string title = ps5_title_dir(); !title.empty()) {
+        candidates.emplace_back(title);
+    }
 #endif
     candidates.emplace_back("/data/homebrew/Keisho");
     for (int usb = 0; usb < 8; ++usb) {
@@ -382,6 +400,52 @@ long pathconf(const char* path, int name)
     static_cast<void>(name);
     errno = ENOSYS;
     return -1;
+}
+
+// What the Flycast core refers to and the console's libc does not have: the
+// per-thread locale its log formatting sets, the pseudo-terminal of its serial
+// port, and the interface names of its UPnP discovery. None is used by the
+// arcade boards; each answers as a system without the feature would.
+locale_t uselocale(locale_t locale)
+{
+    static_cast<void>(locale);
+    return nullptr;
+}
+
+int grantpt(int fd)
+{
+    static_cast<void>(fd);
+    errno = ENOSYS;
+    return -1;
+}
+
+int unlockpt(int fd)
+{
+    static_cast<void>(fd);
+    errno = ENOSYS;
+    return -1;
+}
+
+char* ptsname(int fd)
+{
+    static_cast<void>(fd);
+    errno = ENOSYS;
+    return nullptr;
+}
+
+unsigned int if_nametoindex(const char* name)
+{
+    static_cast<void>(name);
+    errno = ENXIO;
+    return 0;
+}
+
+char* if_indextoname(unsigned int index, char* name)
+{
+    static_cast<void>(index);
+    static_cast<void>(name);
+    errno = ENXIO;
+    return nullptr;
 }
 
 // The title CRT (PS5_Vulkan's app_crt.cpp) calls this when main returns.

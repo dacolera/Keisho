@@ -18,16 +18,13 @@
 
 #include "core/log.h"
 #include "core/types.h"
+#include "osd/http.h"
 
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
-
-#if defined(SM2_HAVE_CURL)
-#include <curl/curl.h>
-#endif
 
 namespace sm2::osd {
 namespace {
@@ -171,43 +168,10 @@ namespace {
 #if defined(SM2_HAVE_CURL)
 namespace {
 
-constexpr const char* kUserAgent =
-    "Keisho/1.0 (Sega Model 1, 2 & 3 emulator; game picker artwork)";
-constexpr long kConnectTimeoutSeconds = 8;
-constexpr long kTotalTimeoutSeconds   = 15;
-
-size_t append_to_string(char* ptr, size_t size, size_t nmemb, void* userdata)
-{
-    auto* out = static_cast<std::string*>(userdata);
-    out->append(ptr, size * nmemb);
-    return size * nmemb;
-}
-
 /// GET `url` into `out`; true on a 2xx with a body. Time-bounded and non-fatal.
 [[nodiscard]] bool http_get(const std::string& url, std::string* out)
 {
-    CURL* curl = curl_easy_init();
-    if (curl == nullptr) return false;
-
-    out->clear();
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, kUserAgent);
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, kConnectTimeoutSeconds);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, kTotalTimeoutSeconds);
-    curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
-    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);  // thread-safe timeouts
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, append_to_string);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, out);
-
-    const CURLcode rc = curl_easy_perform(curl);
-    curl_easy_cleanup(curl);
-    if (rc != CURLE_OK) {
-        SM2_DEBUG("scraper: GET %s failed: %s", url.c_str(), curl_easy_strerror(rc));
-        return false;
-    }
-    return !out->empty();
+    return http::get(url, out).ok && !out->empty();
 }
 
 }  // namespace
@@ -317,9 +281,8 @@ Scraper::Metadata Scraper::load_metadata(const std::string& name,
 
 void Scraper::run()
 {
-    // Safe unguarded because this is the only thread that ever touches curl.
-    if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
-        SM2_WARN("scraper: curl_global_init failed; running offline");
+    if (!http::available()) {
+        SM2_WARN("scraper: the network is unavailable; running offline");
         return;
     }
 
@@ -416,8 +379,6 @@ void Scraper::run()
             std::this_thread::sleep_for(std::chrono::milliseconds(30));
         }
     }
-
-    curl_global_cleanup();
 }
 
 #else  // no libcurl

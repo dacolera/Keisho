@@ -166,6 +166,9 @@ constexpr KeyBinding kPlayerOneKeys[] = {
     {SDL_SCANCODE_C, kButton3}, {SDL_SCANCODE_V, kButton4},
 };
 
+constexpr KeyBinding kPlayerOneExtraKeys[] = {{SDL_SCANCODE_B, 0x01}, {SDL_SCANCODE_N, 0x02}};
+constexpr KeyBinding kPlayerTwoExtraKeys[] = {{SDL_SCANCODE_L, 0x01}, {SDL_SCANCODE_SEMICOLON, 0x02}};
+
 constexpr KeyBinding kPlayerTwoKeys[] = {
     {SDL_SCANCODE_A, kLeft},    {SDL_SCANCODE_D, kRight},
     {SDL_SCANCODE_W, kUp},      {SDL_SCANCODE_S, kDown},
@@ -2460,7 +2463,8 @@ void Input::poll(hw::Inputs* inputs) const
 
 void Input::poll(hw::Inputs* inputs, const rom::GameSpec& game) const
 {
-    inputs->in3 = 0xff;
+    inputs->in3           = 0xff;
+    inputs->extra_buttons = {0xff, 0xff};
     const rom::InputFlags game_inputs = game.inputs;
     (void)game_inputs;
 
@@ -2493,6 +2497,12 @@ void Input::poll(hw::Inputs* inputs, const rom::GameSpec& game) const
             gather_keys(&ports[1], keys, key_count, kPlayerOneKeys);
         }
         gather_keys(&ports[2], keys, key_count, kPlayerTwoKeys);
+        // The fifth and sixth buttons of a NAOMI panel: B and N beside
+        // player one's Z X C V, L and ; beside player two's G H J K.
+        if (rom::board_is_naomi(game.board)) {
+            gather_keys(&inputs->extra_buttons[0], keys, key_count, kPlayerOneExtraKeys);
+            gather_keys(&inputs->extra_buttons[1], keys, key_count, kPlayerTwoExtraKeys);
+        }
 
         // Z X C fire on Wing War and Star Wars Arcade, where their buttons sit.
         const auto key = [&](SDL_Scancode sc, usize p, u8 bit) {
@@ -2591,6 +2601,19 @@ void Input::poll(hw::Inputs* inputs, const rom::GameSpec& game) const
             }
             lb_bound |= binds[role] == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER;
             rb_bound |= binds[role] == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER;
+        }
+
+        // A NAOMI panel's fifth and sixth buttons, on the shoulders by default,
+        // which therefore stop doubling as Button 3/4 below.
+        const bool six_buttons = rom::board_is_naomi(game.board);
+        if (six_buttons) {
+            constexpr auto kB5 = static_cast<usize>(Config::PadRole::Button5);
+            constexpr auto kB6 = static_cast<usize>(Config::PadRole::Button6);
+            u8& extra = inputs->extra_buttons[pad.player];
+            if (binding_held_for(pad.player, pad.handle, binds[kB5])) extra &= static_cast<u8>(~0x01);
+            if (binding_held_for(pad.player, pad.handle, binds[kB6])) extra &= static_cast<u8>(~0x02);
+            lb_bound = true;
+            rb_bound = true;
         }
 
         // The shoulders also act as Button 3/4 while those keep their default

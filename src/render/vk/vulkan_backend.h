@@ -69,6 +69,9 @@ public:
     void set_texture_replacements(TextureReplacements* replacements) override;
     void set_widescreen(u32 columns, u32 wide_background) override;
     void set_hud_bands(const std::array<u32, 4>& bands) override { m_tilemaps.set_hud_bands(bands); }
+    [[nodiscard]] bool host_device(HostDevice* out) const override;
+    void submit_external_frame(void* image_view, void* image, u32 format, u32 width,
+                               u32 height, u32 rotation) override;
     void blit_to_swapchain() override;
     void begin_overlay_frame() override;
     void draw_overlay(bool active) override;

@@ -37,7 +37,17 @@ enum class Board {
     Model2C,  ///< 2C-CRX. MB86235 TGPx4 + 68000/SCSP.
     Model1,   ///< V60 + TGP + Model 1 sound board.
     Model3,   ///< PowerPC + Real3D Pro-1000. The stepping is in GameSpec::model3.
+    Naomi,    ///< SH-4 + PowerVR2 (CLX2). Run by the Flycast core.
+    Naomi2,   ///< NAOMI plus the ELAN T&L chip and a second CLX2. Flycast core.
+    Atomiswave,  ///< Sammy Atomiswave: Dreamcast-derived, cartridge only. Flycast core.
 };
+
+/// True for the boards the Flycast core runs. It reads the ROM archive
+/// itself, so these games have no regions and no RomSet.
+[[nodiscard]] constexpr bool board_is_naomi(Board board)
+{
+    return board == Board::Naomi || board == Board::Naomi2 || board == Board::Atomiswave;
+}
 
 [[nodiscard]] const char* board_name(Board board);
 
@@ -372,6 +382,9 @@ struct RegionSpec {
 /// Everything the database knows about one game.
 struct GameSpec {
     std::string name;    ///< Set identifier, e.g. "vf2".
+    /// The archive the set was loaded from. Filled by RomLoader for the boards
+    /// whose core reads the file itself (board_is_naomi).
+    std::string archive_path;
     std::string parent;  ///< Set this is a clone of, empty if a parent.
 
     std::string title;

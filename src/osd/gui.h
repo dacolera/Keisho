@@ -34,6 +34,7 @@ struct SDL_Window;
 namespace sm2::osd {
 
 class Scraper;
+class Updater;
 struct FolderScan;
 
 /// ImGui overlay drawn on top of the emulator's output.
@@ -288,7 +289,7 @@ public:
     struct PickerEntry {
         std::string name;   ///< MAME short name: launch key + cache key.
         std::string title;
-        std::string system; ///< "Model 1", "Model 2" or "Model 3": the list groups by it
+        std::string system; ///< "Model 1", "Model 2", "Model 3", "NAOMI", "NAOMI 2" or "Atomiswave": the list groups by it
         std::string year;
         std::string manufacturer;
         std::string description;
@@ -319,6 +320,10 @@ public:
                        Scraper* scraper);
 
     [[nodiscard]] bool picker_active() const { return m_picker_enabled; }
+
+    /// The updater the System page shows and drives; null (the default) or one
+    /// that is not supported() leaves the page without an Updates group.
+    void set_updater(Updater* updater) { m_updater = updater; }
 
     /// Turn the picker off (a game launched); entries are kept for re-showing.
     void hide_picker();
@@ -383,11 +388,18 @@ private:
     void draw_calibration_markers(const class Input* input);
     void draw_sinden_border(const Config& config);
 
+    /// The systems of the wheel and the list: Model 1, 2, 3, NAOMI, NAOMI 2,
+    /// Atomiswave.
+    static constexpr int kSystemCount = 6;
+
     enum class DirPickerTarget {
         None,
         Model1RomDir,
         Model2RomDir,
         Model3RomDir,
+        NaomiRomDir,
+        Naomi2RomDir,
+        AtomiswaveRomDir,
         Model1ArtworkDir,
         Model2ArtworkDir,
         Model3ArtworkDir,
@@ -631,6 +643,7 @@ private:
     std::vector<PickerEntry>   m_picker_entries;
     render::Backend*           m_picker_backend = nullptr;
     Scraper*                   m_picker_scraper = nullptr;
+    Updater*                   m_updater = nullptr;
     int                        m_picker_selected = 0;
     std::optional<std::string> m_pending_launch;
     std::string                m_picker_last_launched;  ///< reselect on return
@@ -639,7 +652,7 @@ private:
     float                      m_picker_art_timer = 0.0f;
     int                        m_picker_art_index = 0;
     char                       m_picker_search[64] = {};     ///< the search typed
-    int                        m_picker_system     = 0;      ///< 0 all, else Model 1, 2 or 3
+    int                        m_picker_system     = 0;      ///< 0 all, else 1..kSystemCount
     bool                       m_picker_focus_search = false; ///< a letter was typed: the field takes it
     bool                       m_picker_searching    = false; ///< the search field is being typed in
     bool                       m_picker_drop_search  = false; ///< Escape: leave the field
@@ -675,8 +688,8 @@ private:
         u64   handle = 0;
         float w = 0.0f, h = 0.0f;
     };
-    std::array<SystemArt, 3> m_system_art{};
-    std::array<SystemArt, 3> m_system_logo{};  ///< systems/model1_logo.png ...: the badge on the card
+    std::array<SystemArt, kSystemCount> m_system_art{};
+    std::array<SystemArt, kSystemCount> m_system_logo{};  ///< systems/model1_logo.png ...: the badge on the card
     bool                     m_system_art_tried = false;
     SystemArt                m_boot_logo{};          ///< branding/boot_logo.png: the splash lockup
     bool                     m_boot_logo_tried = false;

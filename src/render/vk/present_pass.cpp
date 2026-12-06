@@ -45,6 +45,7 @@ struct PushConstants {
     float crt_glow;
     float crt_curvature;
     float gain;
+    u32   rotation;
 };
 
 /// The sampler slot a scaling method needs: point for Nearest and Integer,
@@ -250,8 +251,9 @@ bool PresentPass::create_descriptors()
     layout.pBindings    = &binding;
     SM2_VK_TRY(vkCreateDescriptorSetLayout(device, &layout, nullptr, &m_set_layout));
 
-    // Two sets per target: one per sampler filter. Doubles the pool.
-    const u32 set_count = count * 2;
+    // Two sets per target: one per sampler filter. Doubles the pool. The
+    // external slots take two each as well.
+    const u32 set_count = (count + kExternalSlots) * 2;
 
     VkDescriptorPoolSize size{};
     size.type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
@@ -290,7 +292,59 @@ bool PresentPass::create_descriptors()
             vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
         }
     }
+    m_external       = {};
+    m_external_next  = 0;
+    m_external_frame = nullptr;
+    for (External& external : m_external) {
+        for (VkDescriptorSet& set : external.set) {
+            VkDescriptorSetAllocateInfo allocate{};
+            allocate.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+            allocate.descriptorPool     = m_pool;
+            allocate.descriptorSetCount = 1;
+            allocate.pSetLayouts        = &m_set_layout;
+            SM2_VK_TRY(vkAllocateDescriptorSets(device, &allocate, &set));
+        }
+    }
     return true;
+}
+
+void PresentPass::set_external(VkImageView view, VkImage image, VkFormat format, u32 width,
+                               u32 height, u32 rotation)
+{
+    m_external_frame    = nullptr;
+    m_external_rotation = rotation & 3U;
+    if (view == VK_NULL_HANDLE || width == 0 || height == 0) {
+        return;
+    }
+    m_external_image  = image;
+    m_external_format = format;
+    m_external_width  = width;
+    m_external_height = height;
+    // The sets are written again every frame, in turn, and never looked up by
+    // their view: a handle says nothing about what it names. The core destroys
+    // its images and makes new ones when the picture changes size, and a driver
+    // whose handles are pointers (RADV) hands the old value to a new view, so
+    // a set found by handle could still describe the image that is gone. The
+    // oldest slot is one no frame still in flight is bound to.
+    External& external = m_external[m_external_next];
+    m_external_next    = (m_external_next + 1) % kExternalSlots;
+    external.view      = view;
+    for (usize slot = 0; slot < m_samplers.size(); ++slot) {
+        VkDescriptorImageInfo image{};
+        image.sampler     = m_samplers[slot];
+        image.imageView   = view;
+        image.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+        VkWriteDescriptorSet write{};
+        write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstSet          = external.set[slot];
+        write.dstBinding      = 0;
+        write.descriptorCount = 1;
+        write.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        write.pImageInfo      = &image;
+        vkUpdateDescriptorSets(m_context->device(), 1, &write, 0, nullptr);
+    }
+    m_external_frame = &external;
 }
 
 bool PresentPass::create_pipeline()
@@ -529,7 +583,14 @@ void PresentPass::record()
     rendering.pColorAttachments    = &colour;
     device_functions().cmd_begin_rendering(cmd, &rendering);
 
-    const VkViewport viewport = letterbox();
+    VkViewport viewport = letterbox();
+    const u32  rotation = m_external_frame ? m_external_rotation : 0U;
+    if ((rotation & 1U) != 0U) {
+        // A picture turned on its side: the tallest 3:4 rectangle of the area.
+        const float width = std::min(viewport.width, viewport.height * 3.0F / 4.0F);
+        viewport.x     += (viewport.width - width) * 0.5F;
+        viewport.width  = width;
+    }
     const VkRect2D   scissor{
         {static_cast<s32>(viewport.x), static_cast<s32>(viewport.y)},
         {static_cast<u32>(viewport.width), static_cast<u32>(viewport.height)}};
@@ -537,8 +598,8 @@ void PresentPass::record()
     vkCmdSetScissor(cmd, 0, 1, &scissor);
 
     PushConstants push{};
-    push.source_size[0] = static_cast<float>(m_native_width);
-    push.source_size[1] = static_cast<float>(kHeight);
+    push.source_size[0] = static_cast<float>(m_external_frame ? m_external_width : m_native_width);
+    push.source_size[1] = static_cast<float>(m_external_frame ? m_external_height : kHeight);
     push.target_size[0] = viewport.width;
     push.target_size[1] = viewport.height;
     push.method         = static_cast<u32>(m_options.scaling_method);
@@ -548,12 +609,15 @@ void PresentPass::record()
     push.crt_glow       = static_cast<float>(m_options.crt_glow_strength) / 100.0F;
     push.crt_curvature  = static_cast<float>(m_options.crt_curvature) / 100.0F;
     push.gain           = m_options.gain;
+    push.rotation       = rotation;
 
     const usize slot = sampler_for(m_options.scaling_method);
 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_options.crt_enabled ? m_pipeline_crt : m_pipeline);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipeline_layout, 0, 1,
-                            &target.set[slot], 0, nullptr);
+                            m_external_frame ? &m_external_frame->set[slot] : &target.set[slot],
+                            0, nullptr);
+    m_external_frame = nullptr;
     vkCmdPushConstants(cmd, m_pipeline_layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(push), &push);
     vkCmdDraw(cmd, 3, 1, 0, 0);

@@ -215,6 +215,7 @@ constexpr std::array<const char*, Config::kGunRoleCount> kGunRoleNames = {
 constexpr std::array<const char*, Config::kPadRoleCount> kPadRoleNames = {
     "button1", "button2", "button3", "button4",
     "up", "down", "left", "right", "start", "coin", "gear_up", "gear_down",
+    "button5", "button6",
 };
 
 constexpr std::array<const char*, 3> kLightgunModeNames = {"auto", "on", "off"};
@@ -603,11 +604,14 @@ void write_pad_layout(std::ostream& out, const Config::PadLayout& layout)
         const char*          name;
         std::string Config::*member;
     };
-    static constexpr std::array<PathEntry, 14> kPathEntries = {{
+    static constexpr std::array<PathEntry, 17> kPathEntries = {{
         {"model1_rom_dir",     &Config::model1_rom_dir},
         {"model2_rom_dir",     &Config::model2_rom_dir},
         {"rom_dir",            &Config::model2_rom_dir},
         {"model3_rom_dir",     &Config::model3_rom_dir},
+        {"naomi_rom_dir",      &Config::naomi_rom_dir},
+        {"naomi2_rom_dir",     &Config::naomi2_rom_dir},
+        {"atomiswave_rom_dir", &Config::atomiswave_rom_dir},
         {"model1_artwork_dir", &Config::model1_artwork_dir},
         {"model2_artwork_dir", &Config::model2_artwork_dir},
         {"model3_artwork_dir", &Config::model3_artwork_dir},
@@ -846,6 +850,17 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
                 out->render_scale = std::clamp(scale, 1u, kMaxRenderScale);
             } else {
                 out->render_scale = scale;
+            }
+        } else if (key == "naomi_render_scale" || key == "naomi2_render_scale"
+                   || key == "atomiswave_render_scale") {
+            u32 scale = 0;
+            if (!parse_u32(value, &scale)) {
+                bad_value();
+            } else {
+                u32& target = key == "naomi_render_scale"    ? out->naomi_render_scale
+                              : key == "naomi2_render_scale" ? out->naomi2_render_scale
+                                                             : out->atomiswave_render_scale;
+                target = std::min(scale, kMaxRenderScale);  // 0 is automatic
             }
         } else if (key == "scaling_method") {
             if (!parse_scaling_method(value, &out->scaling_method)) {
@@ -1170,6 +1185,13 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             } else {
                 bad_value();
             }
+        } else if (key == "audio_latency_ms") {
+            u32 milliseconds = 0;
+            if (parse_u32(value, &milliseconds)) {
+                out->audio_latency_ms = std::clamp<u32>(milliseconds, 40, 240);
+            } else {
+                bad_value();
+            }
         } else if (key == "game_volume") {
             if (!parse_bool(value, &out->game_volume)) {
                 bad_value();
@@ -1190,6 +1212,22 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             if (!parse_bool(value, &out->scrape_artwork)) {
                 bad_value();
             }
+        } else if (key == "dns_server") {
+            out->dns_server = value;
+        } else if (key == "update_channel") {
+            if (value == "stable" || value == "experimental" || value == "dev") {
+                out->update_channel = value;
+            } else {
+                bad_value();
+            }
+        } else if (key == "update_check") {
+            if (!parse_bool(value, &out->update_check)) {
+                bad_value();
+            }
+        } else if (key == "update_url") {
+            if (!value.empty()) out->update_url = value;
+        } else if (key == "update_install_dir") {
+            out->update_install_dir = value;
         } else if (key == "log_level") {
             log::Level level = log::Level::Info;
             if (parse_log_level(value, &level)) {
@@ -1284,6 +1322,9 @@ bool save_config(const std::string& path, const Config& config)
         << "show_fps = " << bool_text(config.show_fps) << "\n"
         << "show_notifications = " << bool_text(config.show_notifications) << "\n"
         << "render_scale = " << config.render_scale << "\n"
+        << "naomi_render_scale = " << config.naomi_render_scale << "\n"
+        << "naomi2_render_scale = " << config.naomi2_render_scale << "\n"
+        << "atomiswave_render_scale = " << config.atomiswave_render_scale << "\n"
         << "scaling_method = " << scaling_method_name(config.scaling_method) << "\n"
         << "aspect_mode = " << aspect_mode_name(config.aspect_mode) << "\n"
         << "bezel = " << bool_text(config.bezel) << "\n"
@@ -1306,6 +1347,7 @@ bool save_config(const std::string& path, const Config& config)
         << "\n[audio]\n"
         << "music_volume = " << config.music_volume << "\n"
         << "surround = " << bool_text(config.surround) << "\n"
+        << "audio_latency_ms = " << config.audio_latency_ms << "\n"
         << "game_volume = " << bool_text(config.game_volume) << "\n";
     for (const auto& [family, percent] : config.game_volumes) {
         if (percent != Config::kDefaultGameVolume) {
@@ -1316,6 +1358,9 @@ bool save_config(const std::string& path, const Config& config)
         << "model1_rom_dir = " << config.model1_rom_dir << "\n"
         << "model2_rom_dir = " << config.model2_rom_dir << "\n"
         << "model3_rom_dir = " << config.model3_rom_dir << "\n"
+        << "naomi_rom_dir = " << config.naomi_rom_dir << "\n"
+        << "naomi2_rom_dir = " << config.naomi2_rom_dir << "\n"
+        << "atomiswave_rom_dir = " << config.atomiswave_rom_dir << "\n"
         << "model1_artwork_dir = " << config.model1_artwork_dir << "\n"
         << "model2_artwork_dir = " << config.model2_artwork_dir << "\n"
         << "model3_artwork_dir = " << config.model3_artwork_dir << "\n"
@@ -1327,6 +1372,12 @@ bool save_config(const std::string& path, const Config& config)
         << "bezel_dir = " << config.bezel_dir << "\n"
         << "crosshair_dir = " << config.crosshair_dir << "\n"
         << "scrape_artwork = " << bool_text(config.scrape_artwork) << "\n"
+        << "dns_server = " << config.dns_server << "\n"
+        << "\n[updates]\n"
+        << "update_channel = " << config.update_channel << "\n"
+        << "update_check = " << bool_text(config.update_check) << "\n"
+        << "update_url = " << config.update_url << "\n"
+        << "update_install_dir = " << config.update_install_dir << "\n"
         << "\n[wheel]\n"
         << "wheel_steer_degrees = " << config.wheel_steer_degrees << "\n"
         << "wheel_lock_degrees = " << config.wheel_lock_degrees << "\n"
