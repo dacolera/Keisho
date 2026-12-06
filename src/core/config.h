@@ -159,6 +159,23 @@ struct Config {
     /// backends only; takes effect on the next launch.
     u32 render_scale = 1;
 
+    /// The same for the systems the Flycast core runs, whose native picture is
+    /// 640x480 rather than 496x384: 1..render::kMaxRenderScale, or 0 for
+    /// automatic, which follows render_scale up to kAutoFlycastScaleCap. Beyond
+    /// that the picture is larger than a 4K screen and only costs GPU time.
+    /// Takes effect when the next game starts.
+    u32 naomi_render_scale      = 0;
+    u32 naomi2_render_scale     = 0;
+    u32 atomiswave_render_scale = 0;
+    static constexpr u32 kAutoFlycastScaleCap = 4;
+
+    /// What a setting above comes to, given the general scale.
+    [[nodiscard]] u32 flycast_scale(u32 setting) const
+    {
+        return setting != 0 ? setting : render_scale < kAutoFlycastScaleCap ? render_scale
+                                                                             : kAutoFlycastScaleCap;
+    }
+
     /// Present-stage magnification and shape; both take effect live.
     ScalingMethod scaling_method = ScalingMethod::Nearest;
     AspectMode    aspect_mode    = AspectMode::FourThree;
@@ -518,6 +535,11 @@ struct Config {
     std::array<std::string, 2> gun_devices;
 
     // -- audio -------------------------------------------------------------
+
+    /// Audio held in the queue ahead of the device, in milliseconds: the delay
+    /// between picture and sound. Lower is tighter and leaves less room for a
+    /// slow frame before the sound breaks up.
+    u32 audio_latency_ms = 120;
 
     /// Per-game volume; off plays every game at its default level.
     bool game_volume = false;

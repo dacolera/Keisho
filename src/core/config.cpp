@@ -851,6 +851,17 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             } else {
                 out->render_scale = scale;
             }
+        } else if (key == "naomi_render_scale" || key == "naomi2_render_scale"
+                   || key == "atomiswave_render_scale") {
+            u32 scale = 0;
+            if (!parse_u32(value, &scale)) {
+                bad_value();
+            } else {
+                u32& target = key == "naomi_render_scale"    ? out->naomi_render_scale
+                              : key == "naomi2_render_scale" ? out->naomi2_render_scale
+                                                             : out->atomiswave_render_scale;
+                target = std::min(scale, kMaxRenderScale);  // 0 is automatic
+            }
         } else if (key == "scaling_method") {
             if (!parse_scaling_method(value, &out->scaling_method)) {
                 bad_value();
@@ -1174,6 +1185,13 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             } else {
                 bad_value();
             }
+        } else if (key == "audio_latency_ms") {
+            u32 milliseconds = 0;
+            if (parse_u32(value, &milliseconds)) {
+                out->audio_latency_ms = std::clamp<u32>(milliseconds, 40, 240);
+            } else {
+                bad_value();
+            }
         } else if (key == "game_volume") {
             if (!parse_bool(value, &out->game_volume)) {
                 bad_value();
@@ -1288,6 +1306,9 @@ bool save_config(const std::string& path, const Config& config)
         << "show_fps = " << bool_text(config.show_fps) << "\n"
         << "show_notifications = " << bool_text(config.show_notifications) << "\n"
         << "render_scale = " << config.render_scale << "\n"
+        << "naomi_render_scale = " << config.naomi_render_scale << "\n"
+        << "naomi2_render_scale = " << config.naomi2_render_scale << "\n"
+        << "atomiswave_render_scale = " << config.atomiswave_render_scale << "\n"
         << "scaling_method = " << scaling_method_name(config.scaling_method) << "\n"
         << "aspect_mode = " << aspect_mode_name(config.aspect_mode) << "\n"
         << "bezel = " << bool_text(config.bezel) << "\n"
@@ -1310,6 +1331,7 @@ bool save_config(const std::string& path, const Config& config)
         << "\n[audio]\n"
         << "music_volume = " << config.music_volume << "\n"
         << "surround = " << bool_text(config.surround) << "\n"
+        << "audio_latency_ms = " << config.audio_latency_ms << "\n"
         << "game_volume = " << bool_text(config.game_volume) << "\n";
     for (const auto& [family, percent] : config.game_volumes) {
         if (percent != Config::kDefaultGameVolume) {

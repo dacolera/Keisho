@@ -1267,6 +1267,23 @@ void Gui::page_display(ui::Kit& kit, Config& config, const std::vector<std::stri
                        kScales, scale, {.disabled = m_software_only})) {
             config.render_scale = static_cast<u32>(scale + 1);
         }
+        // The Flycast systems draw 640x480 natively, so the same factor is a
+        // larger picture: each has its own, automatic by default.
+        static constexpr std::array<const char*, 9> kOwnScales = {N_("Automatic"), "1x", "2x", "3x", "4x",
+                                                                  "5x", "6x", "7x", "8x"};
+        const auto own_scale = [&](const char* label, u32& value) {
+            int choice = static_cast<int>(std::min<u32>(value, 8));
+            kit.tip(tr("Internal resolution for this system, times its native 640x480. Automatic follows the "
+                       "scale above up to 4x, which already exceeds a 4K screen. Applies when the next game "
+                       "starts."));
+            if (kit.choice(label, tr("4x fills a 4K display. Higher costs GPU time for little gain."), kOwnScales,
+                           choice, {.disabled = m_software_only})) {
+                value = static_cast<u32>(choice);
+            }
+        };
+        own_scale(tr("NAOMI render scale"), config.naomi_render_scale);
+        own_scale(tr("NAOMI 2 render scale"), config.naomi2_render_scale);
+        own_scale(tr("Atomiswave render scale"), config.atomiswave_render_scale);
     }
     {
         static constexpr std::array<const char*, 4> kMethods = {N_("Nearest"), N_("Bilinear"), N_("Sharp"), N_("Integer")};

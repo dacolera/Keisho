@@ -20,9 +20,13 @@
 
 #include "core/log.h"
 
+#include <chrono>
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
 #include <utility>
 
 namespace sm2::hw::naomi {
@@ -43,6 +47,34 @@ struct Input {
 constexpr u32 kPadL = 10, kPadR = 11;
 constexpr u32 kPadB = 0, kPadY = 1, kPadSelect = 2, kPadStart = 3, kPadUp = 4, kPadDown = 5,
               kPadLeft = 6, kPadRight = 7, kPadA = 8, kPadX = 9, kPadL3 = 14, kPadR3 = 15;
+
+// Core options forced from <system dir>/options.txt, one key=value a line: a
+// way to try a setting on a machine without a terminal or a rebuild.
+std::map<std::string, std::string> g_forced;
+
+void load_forced_options()
+{
+    g_forced.clear();
+    std::ifstream file(std::filesystem::path(g_host.system_dir) / "options.txt");
+    std::string   line;
+    while (std::getline(file, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
+            line.pop_back();
+        }
+        const std::size_t equals = line.find('=');
+        if (line.empty() || line[0] == '#' || equals == std::string::npos) {
+            continue;
+        }
+        g_forced[line.substr(0, equals)] = line.substr(equals + 1);
+        SM2_INFO("naomi: options.txt forces %s", line.c_str());
+    }
+}
+
+void set_option(FlycastCore& core, const std::string& key, const std::string& value)
+{
+    const auto forced = g_forced.find(key);
+    core.set_option(key.c_str(), forced != g_forced.end() ? forced->second.c_str() : value.c_str());
+}
 }  // namespace
 
 void Naomi::set_host(Host host)
@@ -70,17 +102,21 @@ bool Naomi::init(const rom::GameSpec& game, rom::RomSet /*roms*/)
     std::error_code ignored;
     std::filesystem::create_directories(g_host.save_dir, ignored);
 
+    load_forced_options();
+    for (const auto& [key, value] : g_forced) {
+        m_core.set_option(key.c_str(), value.c_str());
+    }
     // The settings Keisho owns. Everything else keeps the core's default.
-    m_core.set_option("reicast_threaded_rendering", "disabled");
-    m_core.set_option("reicast_auto_skip_frame", "disabled");
+    set_option(m_core, "reicast_threaded_rendering", "disabled");
+    set_option(m_core, "reicast_auto_skip_frame", "disabled");
     // One run_frame() is one field of the 60 Hz display. Without this the
     // core runs until the game hands over a picture, which is two fields or
     // more in a game drawing at 30 Hz, and the game plays too fast.
-    m_core.set_option("reicast_vblank_pacing", "enabled");
+    set_option(m_core, "reicast_vblank_pacing", "enabled");
     // The frame is drawn on a second thread while the game computes the next
     // one; run_frame() still returns with it finished.
-    m_core.set_option("reicast_keisho_async_render", "enabled");
-    m_core.set_option("reicast_per_content_vmus", "disabled");
+    set_option(m_core, "reicast_keisho_async_render", "enabled");
+    set_option(m_core, "reicast_per_content_vmus", "disabled");
 
     if (!m_core.open(g_host.library)) {
         return false;
@@ -110,7 +146,7 @@ void Naomi::release_video()
 void Naomi::set_render_scale(u32 scale)
 {
     scale = scale < 1 ? 1 : scale;
-    m_core.set_option("reicast_internal_resolution",
+    set_option(m_core, "reicast_internal_resolution",
                       std::to_string(640 * scale) + "x" + std::to_string(480 * scale));
 }
 
@@ -120,8 +156,8 @@ void Naomi::set_widescreen(u32 mode)
         return;
     }
     m_wide_mode = mode;
-    m_core.set_option("reicast_widescreen_hack", mode != 0 ? "enabled" : "disabled");
-    m_core.set_option("reicast_keisho_wide_aspect", mode == 2 ? "16:10" : "16:9");
+    set_option(m_core, "reicast_widescreen_hack", mode != 0 ? "enabled" : "disabled");
+    set_option(m_core, "reicast_keisho_wide_aspect", mode == 2 ? "16:10" : "16:9");
 }
 
 void Naomi::run_frame()
@@ -130,7 +166,31 @@ void Naomi::run_frame()
         return;
     }
     apply_inputs();
+    const auto started = std::chrono::steady_clock::now();
     m_core.run_frame();
+    // A few early reports of what the core hands over, for a port where the
+    // picture cannot be watched from a terminal.
+    {
+        static u64    fresh = 0;
+        static double spent_ms = 0.0;
+        const FlycastCore::Frame& frame = m_core.frame();
+        const u64 count = m_frames + 1;
+        if (count == 1) {
+            fresh    = 0;
+            spent_ms = 0.0;
+        }
+        fresh += frame.fresh ? 1 : 0;
+        spent_ms += std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - started).count();
+        if (count == 60 || count == 600 || count == 3600) {
+            SM2_INFO("naomi: %llu frames run, %llu with a new picture, %ux%u, image %s, "
+                     "format %d, layout %d, %.2f ms per frame",
+                     static_cast<unsigned long long>(count),
+                     static_cast<unsigned long long>(fresh), frame.width, frame.height,
+                     frame.view != VK_NULL_HANDLE ? "yes" : "no", static_cast<int>(frame.format),
+                     static_cast<int>(frame.layout), spent_ms / static_cast<double>(count));
+        }
+    }
     // main.cpp takes the frame's audio after run_frame() and clears it.
     std::vector<std::int16_t>& produced = m_core.audio();
     m_audio.insert(m_audio.end(), produced.begin(), produced.end());

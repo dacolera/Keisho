@@ -19,6 +19,8 @@
 // callbacks, so one core is live at a time (g_core).
 #include "hw/naomi/flycast_core.h"
 
+#include "core/log.h"
+
 #include <libretro.h>
 #include <libretro_vulkan.h>
 
@@ -38,15 +40,22 @@ void core_log(enum retro_log_level level, const char* format, ...)
     if (level < RETRO_LOG_INFO) {
         return;
     }
-    static const char* const names[] = {"debug", "info", "warn", "error"};
     char                     line[1024];
     va_list                  args;
     va_start(args, format);
     std::vsnprintf(line, sizeof(line), format, args);
     va_end(args);
-    const std::size_t length = std::strlen(line);
-    std::fprintf(stderr, "[flycast %s] %s%s", names[level & 3], line,
-                 length != 0 && line[length - 1] == '\n' ? "" : "\n");
+    std::size_t length = std::strlen(line);
+    while (length != 0 && (line[length - 1] == '\n' || line[length - 1] == '\r')) {
+        line[--length] = '\0';
+    }
+    // Through Keisho's log, so the core's messages reach the log file too: a
+    // console has no stderr to read.
+    switch (level) {
+        case RETRO_LOG_ERROR: SM2_ERROR("flycast: %s", line); break;
+        case RETRO_LOG_WARN:  SM2_WARN("flycast: %s", line); break;
+        default:              SM2_INFO("flycast: %s", line); break;
+    }
 }
 }  // namespace
 

@@ -1326,6 +1326,9 @@ int main(int argc, char** argv)
     if (!options.given.render_scale) {
         options.config.render_scale = from_file.render_scale;
     }
+    options.config.naomi_render_scale      = from_file.naomi_render_scale;
+    options.config.naomi2_render_scale     = from_file.naomi2_render_scale;
+    options.config.atomiswave_render_scale = from_file.atomiswave_render_scale;
     // Present-stage and enhancement options have no command-line flags.
     options.config.scaling_method        = from_file.scaling_method;
     options.config.aspect_mode           = from_file.aspect_mode;
@@ -1414,6 +1417,7 @@ int main(int argc, char** argv)
     options.config.pad_layouts           = from_file.pad_layouts;
     options.config.wheel_steer_deadzone  = from_file.wheel_steer_deadzone;
     options.config.game_volume           = from_file.game_volume;
+    options.config.audio_latency_ms      = from_file.audio_latency_ms;
     options.config.music_volume          = from_file.music_volume;
     options.config.game_volumes          = from_file.game_volumes;
     options.config.outputs_network      = from_file.outputs_network;
@@ -2756,6 +2760,7 @@ int main(int argc, char** argv)
         // No audio device is not fatal; Audio::init reports it. SDL resamples
         // from the board's own rate.
         osd::Audio audio;
+        audio.set_target_milliseconds(options.config.audio_latency_ms);
         osd::Outputs outputs;
         // Four channels for a four-speaker board with Surround on, else two.
         const auto audio_channels = [&]() -> u32 {
@@ -3266,7 +3271,7 @@ int main(int argc, char** argv)
             if (sound_board != nullptr && audio.active()) {
                 const s32 depth = static_cast<s32>(audio.queued_milliseconds());
                 min_queued_ms = std::min(min_queued_ms, static_cast<u32>(std::max(depth, 0)));
-                const s32 target = static_cast<s32>(osd::Audio::kTargetQueuedMilliseconds);
+                const s32 target = static_cast<s32>(audio.target_milliseconds());
                 const s32 error = depth - target;
                 constexpr s32 kDeadbandMs = 15;
                 double adjust = 0.0;
@@ -3386,7 +3391,14 @@ int main(int argc, char** argv)
             // NAOMI / NAOMI 2: the Flycast core draws on the backend's device,
             // which it gets once, before its first frame.
             const bool machine_naomi = is_naomi(machine_any);
-            if (machine_naomi && !naomi_attach_video(*machine_any, *backend, options.config.render_scale)) {
+            const auto naomi_scale = [&]() {
+                const rom::Board board = loaded.has_value() ? loaded->game.board : rom::Board::Naomi;
+                return options.config.flycast_scale(
+                    board == rom::Board::Naomi2       ? options.config.naomi2_render_scale
+                    : board == rom::Board::Atomiswave ? options.config.atomiswave_render_scale
+                                                      : options.config.naomi_render_scale);
+            };
+            if (machine_naomi && !naomi_attach_video(*machine_any, *backend, naomi_scale())) {
                 SM2_ERROR("NAOMI games need the Vulkan backend (--graphics-backend vulkan)");
                 running = false;
                 continue;

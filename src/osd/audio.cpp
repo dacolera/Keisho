@@ -97,7 +97,7 @@ bool Audio::init(u32 sample_rate, u32 channels)
     // Prime the queue with silence near the target depth, so a slow first frame
     // cannot underrun the device.
     const usize prime_frames =
-        static_cast<usize>(kTargetQueuedMilliseconds) * sample_rate / 1000;
+        static_cast<usize>(m_target_ms) * sample_rate / 1000;
     const std::vector<s16> silence(prime_frames * m_channels, 0);
     SDL_PutAudioStreamData(m_stream, silence.data(),
                            static_cast<int>(silence.size() * sizeof(s16)));
@@ -130,11 +130,11 @@ void Audio::submit(std::span<const s16> samples)
         return;
     }
 
-    if (queued_milliseconds() > kMaxQueuedMilliseconds) {
+    if (queued_milliseconds() > m_target_ms * 2) {
         // Producer outrunning the device (fast-forward): drop the oldest samples
         // down to the target rather than clearing the whole stream.
         const u64 keep_bytes =
-            static_cast<u64>(kTargetQueuedMilliseconds) * m_sample_rate
+            static_cast<u64>(m_target_ms) * m_sample_rate
             * sizeof(s16) * m_channels / 1000;
         int queued = SDL_GetAudioStreamQueued(m_stream);
         while (queued > 0 && static_cast<u64>(queued) > keep_bytes) {
