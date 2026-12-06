@@ -244,6 +244,19 @@ void ps5_elevate()
 
 }  // namespace
 
+std::string ps5_title_dir()
+{
+    std::vector<std::string> candidates = {"/data/homebrew/PPSA99640"};
+    for (int usb = 0; usb < 8; ++usb) {
+        candidates.push_back("/mnt/usb" + std::to_string(usb) + "/homebrew/PPSA99640");
+    }
+    for (const std::string& dir : candidates) {
+        std::error_code ec;
+        if (std::filesystem::exists(std::filesystem::path(dir) / "eboot.bin", ec)) return dir;
+    }
+    return {};
+}
+
 void ps5_prepare_environment(const char* argv0)
 {
 #if defined(SM2_PS5_TITLE)
@@ -279,6 +292,11 @@ void ps5_prepare_environment(const char* argv0)
 #if defined(SM2_PS5_TITLE)
     // A native title: the folder it was installed from is mounted at /app0.
     candidates.emplace_back("/app0");
+    // The folder install by its real path: /app0 does not always show it, and
+    // it is where an update puts a new games.xml.
+    if (const std::string title = ps5_title_dir(); !title.empty()) {
+        candidates.emplace_back(title);
+    }
 #endif
     candidates.emplace_back("/data/homebrew/Keisho");
     for (int usb = 0; usb < 8; ++usb) {

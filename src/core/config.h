@@ -619,6 +619,26 @@ struct Config {
     /// Keisho offline; the picker still lists and launches every game.
     bool scrape_artwork = true;
 
+    /// The DNS server to ask before the public ones, as a dotted IPv4 address;
+    /// empty for none. Only the PS5 title resolves names itself, so it is the
+    /// only build that reads this: set it on a network that lets nothing but
+    /// its own resolver out.
+    std::string dns_server;
+
+    // -- updates -----------------------------------------------------------
+
+    /// The release channel Keisho updates itself from: "stable" (only what has
+    /// been through the experimental channel), "experimental" (features ahead
+    /// of stable, at some risk) or "dev" (everything, as it lands).
+    std::string update_channel = "stable";
+    /// Look for an update when Keisho starts. Looking never installs one.
+    bool update_check = true;
+    /// Where the channels are published: `<update_url>/channel-<channel>/`.
+    std::string update_url = "https://github.com/dacolera/Keisho/releases/download";
+    /// The folder Keisho is installed in, when it is not where it is expected
+    /// (on the PS5, /data/homebrew/PPSA99640). Empty means look for it.
+    std::string update_install_dir;
+
     // -- diagnostics -------------------------------------------------------
 
     bool validation = false;

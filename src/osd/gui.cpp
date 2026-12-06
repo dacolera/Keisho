@@ -26,6 +26,7 @@
 #include "osd/pad_hints.h"
 #include "osd/input.h"
 #include "osd/scraper.h"
+#include "osd/updater.h"
 #include "osd/touch_gamepad.h"
 #include "osd/ui_text.h"
 #include "render/geometry.h"
@@ -2017,6 +2018,98 @@ void Gui::page_system(ui::Kit& kit, Config& config)
         }
     }
     kit.end_group();
+
+    if (m_updater != nullptr && m_updater->supported()) {
+        kit.begin_group(tr("Updates"));
+        {
+            static constexpr std::array<const char*, 3> kChannels = {N_("Stable"), N_("Experimental"),
+                                                                     N_("Development")};
+            static constexpr std::array<const char*, 3> kKeys     = {"stable", "experimental", "dev"};
+            int channel = 0;
+            for (size_t i = 0; i < kKeys.size(); ++i) {
+                if (config.update_channel == kKeys[i]) channel = static_cast<int>(i);
+            }
+            kit.tip(tr("Stable only takes what has been proven on the other channels. Experimental gets "
+                       "features sooner, and with them the chance of one game improving while another gets "
+                       "worse. Development takes everything as it is written."));
+            if (kit.choice(tr("Channel"), tr("Which releases this copy follows."), tr_all(kChannels), channel)) {
+                config.update_channel = kKeys[static_cast<size_t>(channel)];
+                m_updater->set_channel(config.update_channel);
+                m_updater->check();
+            }
+        }
+        kit.tip(tr("Looking only asks what the channel's release is. Nothing is downloaded or installed until "
+                   "you choose Install."));
+        kit.toggle(tr("Check at start"), tr("Look for an update when Keisho opens."), config.update_check);
+
+        const Updater::Status status = m_updater->status();
+        const std::string     release =
+            status.version.empty() ? std::string() : status.version + " (" + status.build + ")";
+        kit.info(tr("Installed"), nullptr, (std::string(SM2_VERSION) + " (" + Updater::running_build() + ")").c_str());
+        if (!release.empty()) {
+            kit.info(tr("On this channel"), status.date.empty() ? nullptr : status.date.c_str(), release.c_str());
+        }
+        if (!status.notes.empty() && status.state == Updater::State::Available) {
+            kit.paragraph(tr("In this release"), status.notes.c_str());
+        }
+        switch (status.state) {
+        case Updater::State::Idle: break;
+        case Updater::State::Checking:
+            kit.status(tr("Looking for an update..."), kit.palette().warn);
+            break;
+        case Updater::State::UpToDate:
+            kit.status(tr("This is the channel's release."), kit.palette().good);
+            break;
+        case Updater::State::Available:
+            kit.status(trf("An update is ready to download: %zu file(s), %.1f MiB.", status.files,
+                           static_cast<double>(status.bytes_total) / (1024.0 * 1024.0))
+                           .c_str(),
+                       kit.palette().warn);
+            break;
+        case Updater::State::Installing:
+            kit.status(trf("Downloading: %.1f of %.1f MiB.",
+                           static_cast<double>(status.bytes_done) / (1024.0 * 1024.0),
+                           static_cast<double>(status.bytes_total) / (1024.0 * 1024.0))
+                           .c_str(),
+                       kit.palette().warn);
+            break;
+        case Updater::State::Installed:
+            kit.status(tr("Installed. Close Keisho and open it again to finish."), kit.palette().good);
+            break;
+        case Updater::State::Failed:
+            kit.status(status.error.c_str(), kit.palette().bad);
+            break;
+        }
+
+        const bool busy = status.state == Updater::State::Checking || status.state == Updater::State::Installing;
+        if (status.state == Updater::State::Installing) {
+            const std::array<const char*, 1> labels = {tr("Cancel")};
+            if (kit.actions(tr("Update"), tr("What is already downloaded is kept for the next try."), labels) == 0) {
+                m_updater->stop();
+            }
+        } else if (status.state == Updater::State::Available) {
+            const std::array<const char*, 2> labels = {tr("Install"), tr("Check again")};
+            const int clicked = kit.actions(tr("Update"), tr("The current version is kept, to go back to."), labels,
+                                            {}, ui::Kit::Tone::Primary);
+            if (clicked == 0) m_updater->install();
+            if (clicked == 1) m_updater->check();
+        } else {
+            const std::array<const char*, 1> labels  = {tr("Check now")};
+            const std::array<bool, 1>        enabled = {!busy};
+            if (kit.actions(tr("Update"), nullptr, labels, enabled) == 0) m_updater->check();
+        }
+        if (m_updater->has_previous() && !busy) {
+            const std::array<const char*, 1> labels = {tr("Restore")};
+            kit.tip(tr("Puts back the program that the last update replaced. The one running now is kept in "
+                       "its place, so restoring again undoes this."));
+            if (kit.actions(tr("Earlier version"), tr("Go back to the program from before the last update."),
+                            labels) == 0) {
+                std::string error;
+                if (!m_updater->restore_previous(&error)) SM2_WARN("gui: %s", error.c_str());
+            }
+        }
+        kit.end_group();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2072,6 +2165,7 @@ void Gui::page_about(ui::Kit& kit)
     kit.info(tr("Gamepad picture"), nullptr, tr("Xelu's Free Controller Prompts (Nicolae Berbece), CC0"));
     kit.info("Noto Sans", nullptr, tr("the menu's font (The Noto Project Authors), OFL 1.1"));
     kit.info("libcurl", nullptr, tr("artwork fetching (optional)"));
+    kit.info("TweetNaCl", nullptr, "release signatures (D. J. Bernstein, T. Lange, P. Schwabe et al.)");
     kit.info("HarfBuzz", nullptr, tr("text shaping for translations"));
     kit.info("SheenBidi", nullptr, tr("right-to-left text layout (Muhammad Tayyab Akram)"));
     kit.info("ArcadeDB", nullptr, tr("game artwork and descriptions (adb.arcadeitalia.net, by Motoschifo)"));
