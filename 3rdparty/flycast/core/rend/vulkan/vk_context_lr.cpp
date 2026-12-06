@@ -26,6 +26,13 @@
 #include "texture.h"
 #include <set>
 
+#if defined(KEISHO_STATIC_CORE)
+extern "C" {
+extern const unsigned char keisho_pipeline_seed[] __attribute__((weak));
+extern const unsigned int keisho_pipeline_seed_size __attribute__((weak));
+}
+#endif
+
 #if VULKAN_HPP_DISPATCH_LOADER_DYNAMIC == 1
 VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 #endif
@@ -347,6 +354,18 @@ bool VulkanContext::init(retro_hw_render_interface_vulkan *retro_render_if)
 
 	std::string cachePath = hostfs::getShaderCachePath("vulkan_pipeline.cache");
 	FILE *f = fopen(cachePath.c_str(), "rb");
+#if defined(KEISHO_STATIC_CORE)
+	// Keisho: a first run starts from the cache linked into the program, if
+	// there is one. The driver checks its header and ignores a cache made on
+	// another GPU or driver version.
+	if (f == nullptr && &keisho_pipeline_seed_size != nullptr && keisho_pipeline_seed_size != 0)
+	{
+		pipelineCache = device.createPipelineCacheUnique(vk::PipelineCacheCreateInfo(vk::PipelineCacheCreateFlags(),
+				keisho_pipeline_seed_size, keisho_pipeline_seed));
+		INFO_LOG(RENDERER, "Vulkan pipeline cache: %u bytes built in", keisho_pipeline_seed_size);
+	}
+	else
+#endif
 	if (f == nullptr)
 		pipelineCache = device.createPipelineCacheUnique(vk::PipelineCacheCreateInfo());
 	else

@@ -30,6 +30,29 @@
 #include <cstdio>
 #include <cstring>
 
+// Shader caches linked into the program for the core to start from (see
+// ShaderCompiler::Compile and VulkanContext::init in the core): the SPIR-V of
+// its shaders, the same on every machine, and the driver's pipeline cache,
+// which only a console with one GPU and one driver can share. Both are
+// optional and come from the build (SM2_FLYCAST_SEED_DIR).
+#define SM2_SEED(symbol, file)                                                              \
+    __asm__(".pushsection .rodata\n"                                                        \
+            ".balign 16\n"                                                                  \
+            ".globl " #symbol "\n" #symbol ":\n"                                            \
+            ".incbin \"" file "\"\n"                                                        \
+            #symbol "_end:\n"                                                               \
+            ".balign 4\n"                                                                   \
+            ".globl " #symbol "_size\n" #symbol "_size:\n"                                  \
+            ".int " #symbol "_end - " #symbol "\n"                                          \
+            ".popsection\n")
+#if defined(SM2_FLYCAST_SPIRV_SEED)
+SM2_SEED(keisho_spirv_seed, SM2_FLYCAST_SPIRV_SEED);
+#endif
+#if defined(SM2_FLYCAST_PIPELINE_SEED)
+SM2_SEED(keisho_pipeline_seed, SM2_FLYCAST_PIPELINE_SEED);
+#endif
+#undef SM2_SEED
+
 namespace sm2::hw::naomi {
 
 namespace {

@@ -20,6 +20,11 @@
 */
 #include "compiler.h"
 #include "vulkan_context.h"
+#include "oslib/oslib.h"
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <unordered_map>
 
 #include <glslang/Public/ResourceLimits.h>
 #include <glslang/Public/ShaderLang.h>
@@ -104,11 +109,129 @@ static bool GLSLtoSPV(const vk::ShaderStageFlagBits shaderType, std::string cons
 	return true;
 }
 
+// Keisho: the SPIR-V of every shader compiled so far, kept on disk. Turning
+// GLSL into SPIR-V costs several milliseconds a shader and the pipeline cache
+// does not cover it, so each new material stalled a frame in every session.
+// A host may also link a cache into the program (keisho_spirv_seed), which
+// serves the shaders of a first run; SPIR-V is the same on every machine.
+namespace
+{
+#if defined(KEISHO_STATIC_CORE)
+extern "C" {
+extern const unsigned char keisho_spirv_seed[] __attribute__((weak));
+extern const unsigned int keisho_spirv_seed_size __attribute__((weak));
+}
+#endif
+
+class SpirvCache
+{
+public:
+	bool find(u64 key, std::vector<unsigned int>& spv)
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		load();
+		auto it = entries.find(key);
+		if (it == entries.end())
+			return false;
+		spv = it->second;
+		return true;
+	}
+
+	void add(u64 key, const std::vector<unsigned int>& spv)
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		load();
+		entries[key] = spv;
+		FILE *f = fopen(path.c_str(), "ab");
+		if (f == nullptr)
+			return;
+		const u32 header[2] = { Magic, (u32)spv.size() };
+		fwrite(header, sizeof(header), 1, f);
+		fwrite(&key, sizeof(key), 1, f);
+		fwrite(spv.data(), sizeof(unsigned int), spv.size(), f);
+		fclose(f);
+	}
+
+	static u64 hash(vk::ShaderStageFlagBits stage, const std::string& text)
+	{
+		// FNV-1a
+		u64 h = 0xcbf29ce484222325ull ^ (u64)(u32)stage;
+		h *= 0x100000001b3ull;
+		for (unsigned char c : text) {
+			h ^= c;
+			h *= 0x100000001b3ull;
+		}
+		return h;
+	}
+
+private:
+	static constexpr u32 Magic = 0x3156534b;	// "KSV1"
+
+	// Records are a header (magic, word count), the key and the words. A file
+	// cut short by a crash loses its last record only.
+	void parse(const u8 *data, size_t size)
+	{
+		size_t pos = 0;
+		while (pos + 16 <= size)
+		{
+			u32 header[2];
+			u64 key;
+			memcpy(header, data + pos, sizeof(header));
+			memcpy(&key, data + pos + 8, sizeof(key));
+			pos += 16;
+			const size_t bytes = (size_t)header[1] * sizeof(unsigned int);
+			if (header[0] != Magic || bytes > size - pos)
+				break;
+			std::vector<unsigned int>& spv = entries[key];
+			spv.resize(header[1]);
+			memcpy(spv.data(), data + pos, bytes);
+			pos += bytes;
+		}
+	}
+
+	void load()
+	{
+		if (loaded)
+			return;
+		loaded = true;
+#if defined(KEISHO_STATIC_CORE)
+		if (&keisho_spirv_seed_size != nullptr && keisho_spirv_seed_size != 0)
+			parse(keisho_spirv_seed, keisho_spirv_seed_size);
+#endif
+		const size_t seeded = entries.size();
+		path = hostfs::getShaderCachePath("spirv.cache");
+		FILE *f = fopen(path.c_str(), "rb");
+		if (f != nullptr)
+		{
+			fseek(f, 0, SEEK_END);
+			const long size = ftell(f);
+			fseek(f, 0, SEEK_SET);
+			std::vector<u8> data(size > 0 ? size : 0);
+			if (!data.empty() && fread(data.data(), 1, data.size(), f) == data.size())
+				parse(data.data(), data.size());
+			fclose(f);
+		}
+		INFO_LOG(RENDERER, "SPIR-V cache: %zu shaders (%zu built in) from %s", entries.size(), seeded, path.c_str());
+	}
+
+	std::mutex mutex;
+	std::unordered_map<u64, std::vector<unsigned int>> entries;
+	std::string path;
+	bool loaded = false;
+};
+SpirvCache spirvCache;
+}
+
 vk::UniqueShaderModule ShaderCompiler::Compile(vk::ShaderStageFlagBits shaderStage, std::string const& shaderText)
 {
 	std::vector<unsigned int> shaderSPV;
-	bool ok = GLSLtoSPV(shaderStage, shaderText, shaderSPV);
-	verify(ok);
+	const u64 key = SpirvCache::hash(shaderStage, shaderText);
+	if (!spirvCache.find(key, shaderSPV))
+	{
+		bool ok = GLSLtoSPV(shaderStage, shaderText, shaderSPV);
+		verify(ok);
+		spirvCache.add(key, shaderSPV);
+	}
 
 	return VulkanContext::Instance()->GetDevice().createShaderModuleUnique
 			(vk::ShaderModuleCreateInfo(vk::ShaderModuleCreateFlags(), shaderSPV));

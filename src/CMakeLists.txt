@@ -473,6 +473,25 @@ if(SM2_BUILD_FLYCAST)
     if(SM2_FLYCAST_STATIC)
         target_compile_definitions(sm2_hw_naomi PRIVATE SM2_FLYCAST_STATIC=1)
         target_link_libraries(sm2_hw_naomi PUBLIC "${SM2_FLYCAST_OBJECT}")
+        # Shader caches collected on the target, linked in so a first run does
+        # not compile them: spirv.cache and vulkan_pipeline.cache, as the core
+        # leaves them in <saves>/flycast/dc. Either may be missing.
+        set(SM2_FLYCAST_SEED_DIR "" CACHE PATH
+            "Folder with spirv.cache and vulkan_pipeline.cache to link into the program")
+        if(SM2_FLYCAST_SEED_DIR)
+            if(EXISTS "${SM2_FLYCAST_SEED_DIR}/spirv.cache")
+                target_compile_definitions(sm2_hw_naomi PRIVATE
+                    SM2_FLYCAST_SPIRV_SEED="${SM2_FLYCAST_SEED_DIR}/spirv.cache")
+                set_property(SOURCE hw/naomi/flycast_core.cpp APPEND PROPERTY
+                    OBJECT_DEPENDS "${SM2_FLYCAST_SEED_DIR}/spirv.cache")
+            endif()
+            if(EXISTS "${SM2_FLYCAST_SEED_DIR}/vulkan_pipeline.cache")
+                target_compile_definitions(sm2_hw_naomi PRIVATE
+                    SM2_FLYCAST_PIPELINE_SEED="${SM2_FLYCAST_SEED_DIR}/vulkan_pipeline.cache")
+                set_property(SOURCE hw/naomi/flycast_core.cpp APPEND PROPERTY
+                    OBJECT_DEPENDS "${SM2_FLYCAST_SEED_DIR}/vulkan_pipeline.cache")
+            endif()
+        endif()
     endif()
     target_link_libraries(sm2_machines PUBLIC sm2_hw_naomi)
     target_compile_definitions(sm2_machines PUBLIC SM2_HAVE_FLYCAST=1)
