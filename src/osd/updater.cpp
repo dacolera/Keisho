@@ -171,6 +171,11 @@ constexpr size_t kMaxFiles         = 4096;
 [[nodiscard]] bool swap_in(const fs::path& from, const fs::path& to, bool keep, std::string* error)
 {
     std::error_code ec;
+    // The new file takes the mode of the one it replaces: a download is not
+    // executable, and the program must stay so.
+    if (const fs::file_status replaced = fs::status(to, ec); !ec && fs::exists(replaced)) {
+        fs::permissions(from, replaced.permissions(), ec);
+    }
     if (keep && fs::exists(to, ec)) {
         fs::path previous = to;
         previous += ".prev";
