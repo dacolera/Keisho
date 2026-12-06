@@ -211,7 +211,7 @@ private:
 				parse(data.data(), data.size());
 			fclose(f);
 		}
-		INFO_LOG(RENDERER, "SPIR-V cache: %zu shaders (%zu built in) from %s", entries.size(), seeded, path.c_str());
+		NOTICE_LOG(RENDERER, "SPIR-V cache: %zu shaders (%zu built in) from %s", entries.size(), seeded, path.c_str());
 	}
 
 	std::mutex mutex;

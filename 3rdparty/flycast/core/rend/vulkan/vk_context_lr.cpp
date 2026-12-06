@@ -362,7 +362,7 @@ bool VulkanContext::init(retro_hw_render_interface_vulkan *retro_render_if)
 	{
 		pipelineCache = device.createPipelineCacheUnique(vk::PipelineCacheCreateInfo(vk::PipelineCacheCreateFlags(),
 				keisho_pipeline_seed_size, keisho_pipeline_seed));
-		INFO_LOG(RENDERER, "Vulkan pipeline cache: %u bytes built in", keisho_pipeline_seed_size);
+		NOTICE_LOG(RENDERER, "Vulkan pipeline cache: %u bytes built in", keisho_pipeline_seed_size);
 	}
 	else
 #endif
