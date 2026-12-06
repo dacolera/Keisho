@@ -471,6 +471,17 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
         draw_fps_overlay(measured_hz, renderer_label);
     }
 
+    // An update found by the check at start is said once, in the frontend: the
+    // check runs in the background and its answer is otherwise only on the
+    // System page. Not over a game, where it waits for the way back.
+    if (m_updater != nullptr && m_current_game.empty()) {
+        const Updater::Status status = m_updater->status();
+        if (status.state == Updater::State::Available && status.build != m_update_announced) {
+            m_update_announced = status.build;
+            notify(tr("An update is available: open System, then Updates."), 8.0f);
+        }
+    }
+
     // A notification (state saved/loaded), top-centred, over gameplay.
     if (m_notify_seconds_left > 0.0f) {
         m_notify_seconds_left -= ImGui::GetIO().DeltaTime;
@@ -4695,10 +4706,10 @@ void Gui::draw_fps_overlay(float measured_hz, const char* renderer_label)
 // On-screen notification (transient toast, top-centred)
 // ---------------------------------------------------------------------------
 
-void Gui::notify(std::string message)
+void Gui::notify(std::string message, float seconds)
 {
     m_notify_text         = std::move(message);
-    m_notify_seconds_left = 2.0f;
+    m_notify_seconds_left = seconds;
 }
 
 void Gui::show_load_error(std::string game, std::string message,
