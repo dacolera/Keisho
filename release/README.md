@@ -38,7 +38,9 @@ signs the result and replaces the files of the channel's release. The head of
 the script lists what it needs. `KEISHO_RELEASE_UPLOAD=0` stops before
 anything is sent.
 
-A console on that channel offers the update the next time it checks.
+A console on that channel finds the update the next time it checks, which it
+does at each start unless that is turned off, and says so with a notice in
+the frontend. Installing is always a choice made on the System page.
 
 ## The signing key
 
