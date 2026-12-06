@@ -33,6 +33,242 @@ static bool is_vertex_inf(const Vertex& vtx)
 			|| std::isnan(vtx.z) || vtx.z > 3.4e37f;
 }
 
+static float minZ(const Vertex *v, const u32 *mod)
+{
+	return std::min(std::min(v[mod[0]].z, v[mod[1]].z), v[mod[2]].z);
+}
+
+static float getProjectedZ(const Vertex *v, const float *mat)
+{
+	// -1 / z
+	return -1 / (mat[2] * v->x + mat[1 * 4 + 2] * v->y + mat[2 * 4 + 2] * v->z + mat[3 * 4 + 2]);
+}
+
+// Keisho: sortTriangles() below is a rewrite of Flycast's (kept after it as
+// the reference, built with KEISHO_SORT_VERIFY to compare the two pass by
+// pass). The order is the same: the reference's stable merge sort of 20-byte
+// records by depth becomes a stable radix sort of 8-byte keys, and the lists
+// are written through pointers instead of grown an element at a time.
+
+struct SortTri
+{
+	u32 vid[3];
+	u32 pid;
+};
+
+struct SortKey
+{
+	u32 key;	// the depth, as an integer that orders the same way
+	u32 tri;
+};
+
+// An integer that compares as the float does. Both zeroes are one value, as
+// they are for operator<, so the stable order between them is kept.
+static inline u32 depthKey(float z)
+{
+	z += 0.f;	// -0 -> +0
+	u32 bits;
+	memcpy(&bits, &z, sizeof(bits));
+	return (bits & 0x80000000) ? ~bits : bits | 0x80000000;
+}
+
+// Stable sort by key: least significant digit first, three passes.
+static void sortKeys(std::vector<SortKey>& keys, std::vector<SortKey>& scratch, size_t count)
+{
+	if (count < 2)
+		return;
+	if (count < 128)
+	{
+		std::stable_sort(keys.begin(), keys.begin() + count,
+				[](const SortKey& left, const SortKey& right) { return left.key < right.key; });
+		return;
+	}
+	constexpr u32 Bits[3] = { 11, 11, 10 };
+	u32 histogram[3][2048] = {};
+	for (size_t i = 0; i < count; i++)
+	{
+		const u32 key = keys[i].key;
+		histogram[0][key & 0x7ff]++;
+		histogram[1][(key >> 11) & 0x7ff]++;
+		histogram[2][key >> 22]++;
+	}
+	SortKey *src = keys.data();
+	SortKey *dst = scratch.data();
+	u32 shift = 0;
+	for (int pass = 0; pass < 3; pass++)
+	{
+		const u32 mask = (1u << Bits[pass]) - 1;
+		u32 *hist = histogram[pass];
+		u32 sum = 0;
+		for (u32 i = 0; i <= mask; i++)
+		{
+			const u32 n = hist[i];
+			hist[i] = sum;
+			sum += n;
+		}
+		for (size_t i = 0; i < count; i++)
+			dst[hist[(src[i].key >> shift) & mask]++] = src[i];
+		std::swap(src, dst);
+		shift += Bits[pass];
+	}
+	// Three passes: the sorted keys are in the scratch vector.
+	keys.swap(scratch);
+}
+
+
+static void sortTrianglesImpl(rend_context& ctx, RenderPass& pass, const RenderPass& previousPass)
+{
+	int first = previousPass.tr_count;
+	int count = pass.tr_count - first;
+	if (count == 0)
+		return;
+
+	const PolyParam * const pp_base = &ctx.global_param_tr[first];
+	const PolyParam * const pp_end = pp_base + count;
+
+	// All the triangles, with their polygon and vertices, and their depth
+	static std::vector<SortTri> triangles;
+	static std::vector<SortKey> keys;
+	static std::vector<SortKey> scratch;
+
+	// A strip of n vertices gives n - 2 triangles at most
+	size_t room = 0;
+	for (const PolyParam *pp = pp_base; pp != pp_end; pp++)
+		if (pp->count >= 3)
+			room += pp->count - 2;
+	if (triangles.size() < room)
+	{
+		triangles.resize(room);
+		keys.resize(room);
+		scratch.resize(room);
+	}
+
+	const Vertex * const verts = ctx.verts.data();
+	SortTri *tri = triangles.data();
+	SortKey *key = keys.data();
+	u32 triCount = 0;
+
+	for (const PolyParam *pp = pp_base; pp != pp_end; pp++)
+	{
+		if (pp->count < 3)
+			continue;
+
+		const u32 pid = (u32)(pp - pp_base);
+		const Vertex * const strip = verts + pp->first;
+		const u32 stripFirst = pp->first;
+
+		if (pp->isNaomi2())
+		{
+			const float * const mat = ctx.matrices[pp->mvMatrix].mat;
+			u32 i0 = 0, i1 = 1;
+			float z0 = getProjectedZ(strip, mat);
+			float z1 = getProjectedZ(strip + 1, mat);
+			for (u32 i = 2; i < pp->count; i++)
+			{
+				float z2 = getProjectedZ(strip + i, mat);
+				tri->vid[0] = stripFirst + i0;
+				tri->vid[1] = stripFirst + i1;
+				tri->vid[2] = stripFirst + i;
+				tri->pid = pid;
+				tri++;
+				key->key = depthKey(std::min(z0, std::min(z1, z2)));
+				key->tri = triCount++;
+				key++;
+				z0 = z1;
+				z1 = z2;
+				if (i & 1)
+					i1 = i;
+				else
+					i0 = i;
+			}
+		}
+		else
+		{
+			const Vertex *v0 = strip;
+			const Vertex *v1 = strip + 1;
+			if (is_vertex_inf(*v0))
+				v0 = nullptr;
+			if (is_vertex_inf(*v1))
+				v1 = nullptr;
+			for (u32 i = 2; i < pp->count; i++)
+			{
+				const Vertex *v2 = strip + i;
+				if (is_vertex_inf(*v2))
+					v2 = nullptr;
+				if (v0 != nullptr && v1 != nullptr && v2 != nullptr)
+				{
+					tri->vid[0] = (u32)(v0 - verts);
+					tri->vid[1] = (u32)(v1 - verts);
+					tri->vid[2] = (u32)(v2 - verts);
+					tri->pid = pid;
+					key->key = depthKey(minZ(verts, tri->vid));
+					key->tri = triCount++;
+					tri++;
+					key++;
+				}
+				if (i & 1)
+					v1 = v2;
+				else
+					v0 = v2;
+			}
+		}
+	}
+
+	sortKeys(keys, scratch, triCount);
+
+	const int idxSize = ctx.idx.size();
+	if (triCount == 0)
+	{
+		// Add a dummy one to signal we're using sorted triangles
+		ctx.sortedTriangles.push_back({ (u32)(&pp_base[0] - &ctx.global_param_tr[0]), 0, 0});
+		pass.sorted_tr_count = ctx.sortedTriangles.size();
+		return;
+	}
+
+	// Re-assemble them into drawing commands, merging the polygons of
+	// neighbouring triangles when they are actually equal
+	ctx.idx.resize(idxSize + (size_t)triCount * 3);
+	u32 *idxOut = ctx.idx.data() + idxSize;
+	const SortKey *sorted = keys.data();
+	tri = triangles.data();
+	const u32 polyBase = (u32)(pp_base - &ctx.global_param_tr[0]);
+	u32 prevPid = ~0u;	// the previous triangle's polygon, after merging
+
+	for (u32 i = 0; i < triCount; i++)
+	{
+		const SortTri& t = tri[sorted[i].tri];
+		idxOut[0] = t.vid[0];
+		idxOut[1] = t.vid[1];
+		idxOut[2] = t.vid[2];
+		idxOut += 3;
+
+		u32 pid = t.pid;
+		if (pid != prevPid && prevPid != ~0u)
+		{
+			const PolyParam& curPoly = pp_base[pid];
+			const PolyParam& prevPoly = pp_base[prevPid];
+			if (curPoly.equivalentIgnoreCullingDirection(prevPoly)
+					&& (curPoly.isp.CullMode < 2 || curPoly.isp.CullMode == prevPoly.isp.CullMode))
+				pid = prevPid;
+		}
+		if (pid != prevPid)
+		{
+			const u32 firstIdx = (u32)(idxSize + i * 3);
+			if (prevPid != ~0u)
+			{
+				SortedTriangle& last = ctx.sortedTriangles.back();
+				last.count = firstIdx - last.first;
+			}
+			ctx.sortedTriangles.push_back({ polyBase + pid, firstIdx, 0 });
+			prevPid = pid;
+		}
+	}
+	SortedTriangle& last = ctx.sortedTriangles.back();
+	last.count = idxSize + triCount * 3 - last.first;
+	pass.sorted_tr_count = ctx.sortedTriangles.size();
+}
+
+#ifdef KEISHO_SORT_VERIFY
 struct IndexTrig
 {
 	IndexTrig() = default;
@@ -47,23 +283,15 @@ struct IndexTrig
 	f32 z;
 };
 
-static float minZ(const Vertex *v, const u32 *mod)
-{
-	return std::min(std::min(v[mod[0]].z, v[mod[1]].z), v[mod[2]].z);
-}
 
 static bool operator<(const IndexTrig& left, const IndexTrig& right)
 {
 	return left.z < right.z;
 }
 
-static float getProjectedZ(const Vertex *v, const float *mat)
-{
-	// -1 / z
-	return -1 / (mat[2] * v->x + mat[1 * 4 + 2] * v->y + mat[2 * 4 + 2] * v->z + mat[3 * 4 + 2]);
-}
 
-void sortTriangles(rend_context& ctx, RenderPass& pass, const RenderPass& previousPass)
+static void sortTrianglesRef(rend_context& ctx, RenderPass& pass, const RenderPass& previousPass,
+		int idxSize, std::vector<u32>& refIdx, std::vector<SortedTriangle>& refSorted)
 {
 	int first = previousPass.tr_count;
 	int count = pass.tr_count - first;
@@ -146,16 +374,15 @@ void sortTriangles(rend_context& ctx, RenderPass& pass, const RenderPass& previo
 	//re-assemble them into drawing commands
 
 	int idx = -1;
-	int idxSize = ctx.idx.size();
 
 	for (size_t i = 0; i < triangleList.size(); i++)
 	{
 		int pid = triangleList[i].pid;
 		u32* midx = triangleList[i].vid;
 
-		ctx.idx.emplace_back(midx[0]);
-		ctx.idx.emplace_back(midx[1]);
-		ctx.idx.emplace_back(midx[2]);
+		refIdx.emplace_back(midx[0]);
+		refIdx.emplace_back(midx[1]);
+		refIdx.emplace_back(midx[2]);
 
 		if (idx != pid)
 		{
@@ -163,29 +390,80 @@ void sortTriangles(rend_context& ctx, RenderPass& pass, const RenderPass& previo
 
 			if (idx != -1)
 			{
-				SortedTriangle& last = ctx.sortedTriangles.back();
+				SortedTriangle& last = refSorted.back();
 				last.count = cur.first - last.first;
 			}
 
-			ctx.sortedTriangles.push_back(cur);
+			refSorted.push_back(cur);
 			idx = pid;
 		}
 	}
 
 	if (!triangleList.empty())
 	{
-		SortedTriangle& last = ctx.sortedTriangles.back();
+		SortedTriangle& last = refSorted.back();
 		last.count = idxSize + triangleList.size() * 3 - last.first;
 	}
 	else
 	{
 		// Add a dummy one to signal we're using sorted triangles
-		ctx.sortedTriangles.push_back({ (u32)(&pp_base[0] - &ctx.global_param_tr[0]), 0, 0});
+		refSorted.push_back({ (u32)(&pp_base[0] - &ctx.global_param_tr[0]), 0, 0});
 	}
-	pass.sorted_tr_count = ctx.sortedTriangles.size();
 
 #if PRINT_SORT_STATS
-	printf("Reassembled into %d from %d\n", (int)ctx.sortedTriangles.size(), pp_end - pp_base);
+	printf("Reassembled into %d from %d\n", (int)refSorted.size(), pp_end - pp_base);
+#endif
+}
+
+#endif // KEISHO_SORT_VERIFY
+
+void sortTriangles(rend_context& ctx, RenderPass& pass, const RenderPass& previousPass)
+{
+#ifdef KEISHO_SORT_VERIFY
+	const size_t idxSize = ctx.idx.size();
+	const size_t sortedSize = ctx.sortedTriangles.size();
+#endif
+	sortTrianglesImpl(ctx, pass, previousPass);
+#ifdef KEISHO_SORT_VERIFY
+	static std::vector<u32> refIdx;
+	static std::vector<SortedTriangle> refSorted;
+	static u64 passes, triangles, mismatches;
+	refIdx.clear();
+	refSorted.clear();
+	sortTrianglesRef(ctx, pass, previousPass, (int)idxSize, refIdx, refSorted);
+	const bool same = refIdx.size() == ctx.idx.size() - idxSize
+			&& refSorted.size() == ctx.sortedTriangles.size() - sortedSize
+			&& (refIdx.empty() || memcmp(refIdx.data(), &ctx.idx[idxSize], refIdx.size() * sizeof(u32)) == 0)
+			&& (refSorted.empty() || memcmp(refSorted.data(), &ctx.sortedTriangles[sortedSize], refSorted.size() * sizeof(SortedTriangle)) == 0);
+	passes++;
+	triangles += refIdx.size() / 3;
+	static u64 cleanMismatches;
+	if (!same)
+	{
+		size_t firstDiff = 0;
+		while (firstDiff < refIdx.size() && firstDiff < ctx.idx.size() - idxSize && refIdx[firstDiff] == ctx.idx[idxSize + firstDiff])
+			firstDiff++;
+		size_t nans = 0, infs = 0;
+		const PolyParam *pb = &ctx.global_param_tr[previousPass.tr_count];
+		for (const PolyParam *pp = pb; pp != pb + (pass.tr_count - previousPass.tr_count); pp++)
+			for (u32 i = 0; i < pp->count; i++)
+			{
+				float z = pp->isNaomi2() ? getProjectedZ(&ctx.verts[pp->first + i], ctx.matrices[pp->mvMatrix].mat) : ctx.verts[pp->first + i].z;
+				nans += std::isnan(z);
+				infs += std::isinf(z);
+			}
+		if (nans == 0)
+		{
+			cleanMismatches++;
+			fprintf(stderr, "SORT VERIFY: first index difference at %zu of %zu, %zu NaN depths, %zu infinite\n", firstDiff, refIdx.size(), nans, infs);
+		}
+	}
+	if (!same && mismatches++ < 3)
+		fprintf(stderr, "SORT VERIFY: mismatch, %zu triangles (reference %zu), %zu draws (reference %zu)\n",
+				(ctx.idx.size() - idxSize) / 3, refIdx.size() / 3, ctx.sortedTriangles.size() - sortedSize, refSorted.size());
+	if ((passes % 2000) == 0)
+		fprintf(stderr, "SORT VERIFY: %llu passes, %llu triangles, %llu mismatches, %llu of them without a NaN depth\n",
+				(unsigned long long)passes, (unsigned long long)triangles, (unsigned long long)mismatches, (unsigned long long)cleanMismatches);
 #endif
 }
 

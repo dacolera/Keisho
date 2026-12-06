@@ -1417,6 +1417,14 @@ void ta_add_vertex(const Vertex& vtx)
 	n2CurrentPP->count++;
 }
 
+// Keisho: a whole list's vertices at once (see elan.cpp's sendVertices).
+void ta_add_vertices(const Vertex *vtx, u32 count)
+{
+	std::vector<Vertex>& verts = ta_ctx->rend.verts;
+	verts.insert(verts.end(), vtx, vtx + count);
+	n2CurrentPP->count += count;
+}
+
 void ta_add_triangle(const ModTriangle& tri)
 {
 	ta_ctx->rend.modtrig.push_back(tri);

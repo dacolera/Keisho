@@ -62,6 +62,9 @@
 #include "elan_struct.h"
 #include "network/ggpo.h"
 #include "cfg/option.h"
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -545,7 +548,7 @@ struct State
 
 static State state;
 
-static void setCoords(Vertex& vtx, float x, float y, float z)
+[[maybe_unused]] static void setCoords(Vertex& vtx, float x, float y, float z)
 {
 	vtx.x = x;
 	vtx.y = y;
@@ -571,7 +574,7 @@ static void setUV(const Ts& vs, Vertex& vd)
 	}
 }
 
-static void SetEnvMapUV(Vertex& vtx)
+[[maybe_unused]] static void SetEnvMapUV(Vertex& vtx)
 {
 	if (envMapping)
 	{
@@ -611,6 +614,7 @@ static void setModelColors(glm::vec4& baseCol0, glm::vec4& offsetCol0, glm::vec4
 		offsetCol1 = gmpSpecularColor1;
 }
 
+#ifdef KEISHO_ELAN_VERIFY
 template <typename T>
 static void convertVertex(const T& vs, Vertex& vd);
 
@@ -717,17 +721,65 @@ void convertVertex(const N2_VERTEX_VUB& vs, Vertex& vd)
 //			);
 }
 
+#endif // KEISHO_ELAN_VERIFY
+
 template <typename T>
 static void boundingBox(const T* vertices, u32 count, glm::vec3& min, glm::vec3& max)
 {
 	min = { 1e38f, 1e38f, 1e38f };
 	max = { -1e38f, -1e38f, -1e38f };
+#if defined(__SSE2__)
+	// Keisho: the three coordinates at once. The operand order makes
+	// minps/maxps choose as glm::min/glm::max do; the fourth lane is whatever
+	// follows z and is dropped. The last vertex is loaded by itself so as
+	// not to read past the list.
+	if (count > 0)
+	{
+		__m128 vmin = _mm_set1_ps(1e38f);
+		__m128 vmax = _mm_set1_ps(-1e38f);
+		for (u32 i = 0; i + 1 < count; i++)
+		{
+			const __m128 pos = _mm_loadu_ps(&vertices[i].x);
+			vmin = _mm_min_ps(pos, vmin);
+			vmax = _mm_max_ps(pos, vmax);
+		}
+		const T& lastVtx = vertices[count - 1];
+		const __m128 pos = _mm_set_ps(0.f, lastVtx.z, lastVtx.y, lastVtx.x);
+		vmin = _mm_min_ps(pos, vmin);
+		vmax = _mm_max_ps(pos, vmax);
+		alignas(16) float lo[4], hi[4];
+		_mm_store_ps(lo, vmin);
+		_mm_store_ps(hi, vmax);
+		min = { lo[0], lo[1], lo[2] };
+		max = { hi[0], hi[1], hi[2] };
+	}
+#else
 	for (u32 i = 0; i < count; i++)
 	{
 		glm::vec3 pos{ vertices[i].x, vertices[i].y, vertices[i].z };
 		min = glm::min(min, pos);
 		max = glm::max(max, pos);
 	}
+#endif
+#ifdef KEISHO_ELAN_VERIFY
+	{
+		glm::vec3 refMin{ 1e38f, 1e38f, 1e38f };
+		glm::vec3 refMax{ -1e38f, -1e38f, -1e38f };
+		for (u32 i = 0; i < count; i++)
+		{
+			glm::vec3 pos{ vertices[i].x, vertices[i].y, vertices[i].z };
+			refMin = glm::min(refMin, pos);
+			refMax = glm::max(refMax, pos);
+		}
+		static u64 boxes, boxMismatches;
+		boxes++;
+		if (memcmp(&refMin, &min, sizeof(min)) != 0 || memcmp(&refMax, &max, sizeof(max)) != 0)
+			if (boxMismatches++ < 20)
+				fprintf(stderr, "ELAN VERIFY: bounding box mismatch, %u vertices\n", count);
+		if ((boxes % 1000000) == 0)
+			fprintf(stderr, "ELAN VERIFY: %llu bounding boxes, %llu mismatches\n", (unsigned long long)boxes, (unsigned long long)boxMismatches);
+	}
+#endif
 	glm::vec4 center((min + max) / 2.f, 1);
 	glm::vec4 extents(max - glm::vec3(center), 0);
 	// transform
@@ -761,6 +813,513 @@ static bool isBetweenNearAndFar(const T* vertices, u32 count, bool& needNearClip
 	return true;
 }
 
+// Keisho: the vertex path below is a rewrite of Flycast's (kept after it as
+// the reference, built with KEISHO_ELAN_VERIFY to compare the two list by
+// list). It gives the same vertices, bit for bit, at a fraction of the cost:
+// what is constant over a list (the model colours) is worked out once, the
+// colour and normal conversions are table lookups, and the vertices go to the
+// TA context in one block instead of one call each.
+
+// packColor(unpackColor(c)) for one channel: the float round trip the
+// reference makes for every vertex colour.
+static u8 colorRoundTrip[256];
+// (int8_t)n / 127.f
+static float normalTable[256];
+static bool vertexTablesReady;
+
+static void initVertexTables()
+{
+	for (u32 i = 0; i < 256; i++)
+	{
+		colorRoundTrip[i] = (u8)(packColorRGBA(unpackColor(i)) >> 16);
+		normalTable[i] = (int8_t)i / 127.f;
+	}
+	vertexTablesReady = true;
+}
+
+static inline u32 repackColor(u32 argb)
+{
+	const u32 a = colorRoundTrip[argb >> 24];
+	const u32 r = colorRoundTrip[(argb >> 16) & 0xff];
+	const u32 g = colorRoundTrip[(argb >> 8) & 0xff];
+	const u32 b = colorRoundTrip[argb & 0xff];
+	if (packColor == packColorBGRA)
+		return a << 24 | r << 16 | g << 8 | b;
+	else
+		return r | g << 8 | b << 16 | a << 24;
+}
+
+// The four colours of a list's vertices. A vertex's own colour replaces
+// col/col1 where the model does not select its material colour instead.
+struct ListColors
+{
+	u32 col;
+	u32 spc;
+	u32 col1;
+	u32 spc1;
+	bool vertexCol0;
+	bool vertexCol1;
+	bool envMap;
+	float envU;
+	float envV;
+};
+
+static ListColors getListColors(bool vertexColors)
+{
+	glm::vec4 baseCol0(1);
+	glm::vec4 offsetCol0(0);
+	glm::vec4 baseCol1(1);
+	glm::vec4 offsetCol1(0);
+	setModelColors(baseCol0, offsetCol0, baseCol1, offsetCol1);
+	ListColors c;
+	c.col = packColor(baseCol0);
+	c.spc = packColor(offsetCol0);
+	c.col1 = packColor(baseCol1);
+	c.spc1 = packColor(offsetCol1);
+	c.vertexCol0 = vertexColors && !(curGmp != nullptr && curGmp->paramSelect.d0);
+	c.vertexCol1 = vertexColors && !(curGmp != nullptr && curGmp->paramSelect.d1);
+	c.envMap = envMapping;
+	c.envU = state.envMapUOffset;
+	c.envV = state.envMapVOffset;
+	return c;
+}
+
+template<typename T>
+static inline void fillBase(const T& vs, Vertex& vd, const ListColors& c)
+{
+	vd.x = vs.x;
+	vd.y = vs.y;
+	vd.z = vs.z;
+	vd.nx = normalTable[(u8)vs.header.nx];
+	vd.ny = normalTable[(u8)vs.header.ny];
+	vd.nz = normalTable[(u8)vs.header.nz];
+	*(u32 *)vd.col = c.col;
+	*(u32 *)vd.spc = c.spc;
+	*(u32 *)vd.col1 = c.col1;
+	*(u32 *)vd.spc1 = c.spc1;
+}
+
+// Untextured: the environment map's coordinates or none (the reference
+// leaves them unset; zero here).
+static inline void fillEnvUV(Vertex& vd, const ListColors& c)
+{
+	const float u = c.envMap ? c.envU : 0.f;
+	const float v = c.envMap ? c.envV : 0.f;
+	vd.u = u;
+	vd.v = v;
+	vd.u1 = u;
+	vd.v1 = v;
+}
+
+template<typename T>
+static inline void fillUV(const T& vs, Vertex& vd, const ListColors& c)
+{
+	const float u = c.envMap ? c.envU : (float)vs.uv.u;
+	const float v = c.envMap ? c.envV : (float)vs.uv.v;
+	vd.u = u;
+	vd.v = v;
+	vd.u1 = u;
+	vd.v1 = v;
+}
+
+template<typename T>
+static inline void fillVertexColors(const T& vs, Vertex& vd, const ListColors& c)
+{
+	if (c.vertexCol0)
+		*(u32 *)vd.col = repackColor(vs.rgb.argb0);
+	if (c.vertexCol1)
+		*(u32 *)vd.col1 = repackColor(vs.rgb.argb1);
+}
+
+static inline void fillVertex(const N2_VERTEX& vs, Vertex& vd, const ListColors& c)
+{
+	fillBase(vs, vd, c);
+	fillEnvUV(vd, c);
+}
+
+static inline void fillVertex(const N2_VERTEX_VR& vs, Vertex& vd, const ListColors& c)
+{
+	fillBase(vs, vd, c);
+	fillEnvUV(vd, c);
+	fillVertexColors(vs, vd, c);
+}
+
+static inline void fillVertex(const N2_VERTEX_VU& vs, Vertex& vd, const ListColors& c)
+{
+	fillBase(vs, vd, c);
+	fillUV(vs, vd, c);
+}
+
+static inline void fillVertex(const N2_VERTEX_VUR& vs, Vertex& vd, const ListColors& c)
+{
+	fillBase(vs, vd, c);
+	fillUV(vs, vd, c);
+	fillVertexColors(vs, vd, c);
+}
+
+static inline void fillVertex(const N2_VERTEX_VUB& vs, Vertex& vd, const ListColors& c)
+{
+	fillBase(vs, vd, c);
+	fillUV(vs, vd, c);
+	// Stuff the bump map normals and parameters in the specular colors
+	vd.spc[0] = vs.bump.tangent.x;
+	vd.spc[1] = vs.bump.tangent.y;
+	vd.spc[2] = vs.bump.tangent.z;
+	vd.spc1[0] = vs.bump.bitangent.x;
+	vd.spc1[1] = vs.bump.bitangent.y;
+	vd.spc1[2] = vs.bump.bitangent.z;
+	vd.spc[3] = vs.bump.scaleFactor.bumpDegree;
+	vd.spc1[3] = vs.bump.scaleFactor.fixedOffset;
+}
+
+template<typename T> struct HasVertexColors { static constexpr bool value = false; };
+template<> struct HasVertexColors<N2_VERTEX_VR> { static constexpr bool value = true; };
+template<> struct HasVertexColors<N2_VERTEX_VUR> { static constexpr bool value = true; };
+
+// The most vertices one list vertex can become: six clipper.add() in the
+// strip logic, each giving at most five vertices and one duplicate.
+constexpr u32 MaxOutPerVertex = 36;
+
+// TriangleStripClipper writing to a block of vertices.
+// Three-Dimensional Homogeneous Clipping of Triangle Strips
+// Patrick-Gilles Maillot. Graphics Gems II - 1991
+class BlockStripClipper
+{
+public:
+	BlockStripClipper(bool enabled, Vertex *out)
+		: out(out), enabled(enabled),
+		  m0(curMatrix[0][2]), m1(curMatrix[1][2]), m2(curMatrix[2][2]), m3(curMatrix[3][2]),
+		  nearZ(nearPlane) {}
+
+	inline void add(const Vertex& vtx)
+	{
+		if (enabled)
+		{
+			float z = vtx.x * m0 + vtx.y * m1 + vtx.z * m2 + m3;
+			float dist = -z - nearZ;
+			clip(vtx, dist);
+			count++;
+		}
+		else
+		{
+			*out++ = vtx;
+		}
+	}
+
+	Vertex *out;
+
+private:
+	inline void sendVertex(const Vertex& r)
+	{
+		if (dupeNext)
+			*out++ = r;
+		dupeNext = false;
+		*out++ = r;
+	}
+
+	void clip(const Vertex& vtx, float rDist)
+	{
+		// P, Q and R live in three slots that change roles, so a vertex is
+		// copied once on its way through instead of twice.
+		const Vertex& p = history[pSlot];
+		const Vertex& q = history[qSlot];
+		const int rSlot = 3 - pSlot - qSlot;
+		Vertex& r = history[rSlot];
+		r = vtx;
+		clipCode >>= 1;
+		clipCode |= (int)(rDist < 0) << 2;
+		if (count == 1)
+		{
+			switch (clipCode >> 1) {
+			case 0: // Q and R inside
+				sendVertex(q);
+				sendVertex(r);
+				break;
+			case 1: // Q outside, R inside
+				sendVertex(interpolate(q, qDist, r, rDist));
+				sendVertex(r);
+				break;
+			case 2: // Q inside, R outside
+				sendVertex(q);
+				sendVertex(interpolate(q, qDist, r, rDist));
+				break;
+			case 3: // Q and R outside
+				break;
+			}
+		}
+		else if (count >= 2)
+		{
+			switch (clipCode)
+			{
+			case 0: // all inside
+				sendVertex(r);
+				break;
+			case 1: // P outside, Q and R inside
+				sendVertex(interpolate(r, rDist, p, pDist));
+				sendVertex(q);
+				sendVertex(r);
+				break;
+			case 2: // P inside, Q outside and R inside
+				sendVertex(r);
+				sendVertex(interpolate(q, qDist, r, rDist));
+				sendVertex(r);
+				break;
+			case 3: // P and Q outside, R inside
+				{
+					Vertex tmp = interpolate(r, rDist, p, pDist);
+					sendVertex(tmp);
+					sendVertex(tmp);
+					sendVertex(tmp); // One more to preserve strip swap order
+					sendVertex(interpolate(q, qDist, r, rDist));
+					sendVertex(r);
+				}
+				break;
+			case 4: // P and Q inside, R outside
+				sendVertex(interpolate(r, rDist, p, pDist));
+				sendVertex(q);
+				sendVertex(interpolate(q, qDist, r, rDist));
+				break;
+			case 5: // P outside, Q inside, R outside
+				sendVertex(interpolate(q, qDist, r, rDist));
+				break;
+			case 6: // P inside, Q and R outside
+				{
+					Vertex tmp = interpolate(r, rDist, p, pDist);
+					sendVertex(tmp);
+					sendVertex(tmp);
+					sendVertex(tmp); // One more to preserve strip swap order
+				}
+				break;
+			case 7: // P, Q and R outside
+				dupeNext = !dupeNext;
+				break;
+			}
+		}
+		pSlot = qSlot;
+		pDist = qDist;
+		qSlot = rSlot;
+		qDist = rDist;
+	}
+
+	// std::round() of a colour between two others: never negative and well
+	// under 256, so adding a half in double precision is exact and truncating
+	// gives the same integer without the call into libm.
+	static inline u8 roundColor(float v)
+	{
+		return (u8)(int)((double)v + 0.5);
+	}
+
+	static Vertex interpolate(const Vertex& v1, float f1, const Vertex& v2, float f2)
+	{
+		Vertex v;
+		float a2 = std::abs(f1) / (std::abs(f1) + std::abs(f2));
+		float a1 = 1 - a2;
+		v.x = v1.x * a1 + v2.x * a2;
+		v.y = v1.y * a1 + v2.y * a2;
+		v.z = v1.z * a1 + v2.z * a2;
+
+		v.u = v1.u * a1 + v2.u * a2;
+		v.v = v1.v * a1 + v2.v * a2;
+		v.u1 = v1.u1 * a1 + v2.u1 * a2;
+		v.v1 = v1.v1 * a1 + v2.v1 * a2;
+
+		for (size_t i = 0; i < std::size(v1.col); i++)
+		{
+			v.col[i] = roundColor(v1.col[i] * a1 + v2.col[i] * a2);
+			v.spc[i] = roundColor(v1.spc[i] * a1 + v2.spc[i] * a2);
+			v.col1[i] = roundColor(v1.col1[i] * a1 + v2.col1[i] * a2);
+			v.spc1[i] = roundColor(v1.spc1[i] * a1 + v2.spc1[i] * a2);
+		}
+		v.nx = v1.nx * a1 + v2.nx * a2;
+		v.ny = v1.ny * a1 + v2.ny * a2;
+		v.nz = v1.nz * a1 + v2.nz * a2;
+
+		return v;
+	}
+
+	bool enabled;
+	float m0, m1, m2, m3;
+	float nearZ;
+	int count = 0;
+	int clipCode = 0;
+	Vertex history[3];
+	int pSlot = 0;
+	int qSlot = 1;
+	float pDist = 0;
+	float qDist = 0;
+	bool dupeNext = false;
+};
+
+static std::vector<Vertex> vertexBlock;
+
+// Whether the clipper would find every vertex of the list on the visible
+// side of the near plane: its own test, vertex by vertex.
+template <typename T>
+static bool allBehindNearPlane(const T* vtx, u32 count)
+{
+	const float m0 = curMatrix[0][2];
+	const float m1 = curMatrix[1][2];
+	const float m2 = curMatrix[2][2];
+	const float m3 = curMatrix[3][2];
+	const float nearZ = nearPlane;
+	for (u32 i = 0; i < count; i++)
+	{
+		float z = vtx[i].x * m0 + vtx[i].y * m1 + vtx[i].z * m2 + m3;
+		float dist = -z - nearZ;
+		if (dist < 0)
+			return false;
+	}
+	return true;
+}
+
+template <typename T>
+static u32 convertVertices(const ICHList *list, const T* vtx, bool needClipping)
+{
+	verify(list->vertexSize() > 0);
+	if (!vertexTablesReady)
+		initVertexTables();
+	const size_t room = (size_t)list->vtxCount * MaxOutPerVertex + 8;
+	if (vertexBlock.size() < room)
+		vertexBlock.resize(room);
+
+	const ListColors colors = getListColors(HasVertexColors<T>::value);
+	bool stripStart = true;
+	int outStripIndex = 0;
+
+	// The bounding box that asked for clipping is a loose one: when no vertex
+	// is actually in front of the near plane, the clipper would pass every
+	// one of them through unchanged.
+	if (needClipping && allBehindNearPlane(vtx, list->vtxCount))
+		needClipping = false;
+
+	if (!needClipping)
+	{
+		// Each vertex is converted in place, and the two the strip logic
+		// repeats (the fan's centre and the last one) are read back from
+		// the block.
+		Vertex *out = vertexBlock.data();
+		const Vertex *fanCenter = nullptr;
+		const Vertex *fanLast = nullptr;
+
+		for (u32 i = 0; i < list->vtxCount; i++)
+		{
+			if (stripStart)
+			{
+				if (outStripIndex > 0)
+				{
+					// use degenerate triangles to link strips
+					*out++ = *fanLast;
+					fillVertex(*vtx, *out, colors);
+					out++;
+					outStripIndex += 2;
+					if (outStripIndex & 1)
+					{
+						*out = out[-1];
+						out++;
+						outStripIndex++;
+					}
+					*out = out[-1];
+				}
+				else
+				{
+					fillVertex(*vtx, *out, colors);
+				}
+				// Center vertex if triangle fan
+				fanCenter = out;
+				stripStart = false;
+			}
+			else if (vtx->header.isFan())
+			{
+				// use degenerate triangles to link strips
+				*out++ = *fanLast;
+				*out++ = *fanCenter;
+				outStripIndex += 2;
+				if (outStripIndex & 1)
+				{
+					*out++ = *fanCenter;
+					outStripIndex++;
+				}
+				// Triangle fan
+				*out++ = *fanCenter;
+				*out++ = *fanLast;
+				outStripIndex += 2;
+				fillVertex(*vtx, *out, colors);
+			}
+			else
+			{
+				fillVertex(*vtx, *out, colors);
+			}
+			fanLast = out;
+			out++;
+			outStripIndex++;
+			if (vtx->header.endOfStrip)
+				stripStart = true;
+
+			vtx++;
+		}
+		return (u32)(out - vertexBlock.data());
+	}
+
+	Vertex taVtx;
+	Vertex fanCenterVtx{};
+	Vertex fanLastVtx{};
+	BlockStripClipper clipper(needClipping, vertexBlock.data());
+
+	for (u32 i = 0; i < list->vtxCount; i++)
+	{
+		fillVertex(*vtx, taVtx, colors);
+
+		if (stripStart)
+		{
+			// Center vertex if triangle fan
+			fanCenterVtx = taVtx;
+			if (outStripIndex > 0)
+			{
+				// use degenerate triangles to link strips
+				clipper.add(fanLastVtx);
+				clipper.add(taVtx);
+				outStripIndex += 2;
+				if (outStripIndex & 1)
+				{
+					clipper.add(taVtx);
+					outStripIndex++;
+				}
+			}
+			stripStart = false;
+		}
+		else if (vtx->header.isFan())
+		{
+			// use degenerate triangles to link strips
+			clipper.add(fanLastVtx);
+			clipper.add(fanCenterVtx);
+			outStripIndex += 2;
+			if (outStripIndex & 1)
+			{
+				clipper.add(fanCenterVtx);
+				outStripIndex++;
+			}
+			// Triangle fan
+			clipper.add(fanCenterVtx);
+			clipper.add(fanLastVtx);
+			outStripIndex += 2;
+		}
+		clipper.add(taVtx);
+		outStripIndex++;
+		fanLastVtx = taVtx;
+		if (vtx->header.endOfStrip)
+			stripStart = true;
+
+		vtx++;
+	}
+	return (u32)(clipper.out - vertexBlock.data());
+}
+
+#ifdef KEISHO_ELAN_VERIFY
+static std::vector<Vertex> refVertices;
+static inline void refEmitVertex(const Vertex& vtx) {
+	refVertices.push_back(vtx);
+}
+
 class TriangleStripClipper
 {
 public:
@@ -777,7 +1336,7 @@ public:
 		}
 		else
 		{
-			ta_add_vertex(vtx);
+			refEmitVertex(vtx);
 		}
 	}
 
@@ -785,9 +1344,9 @@ private:
 	void sendVertex(const Vertex& r)
 	{
 		if (dupeNext)
-			ta_add_vertex(r);
+			refEmitVertex(r);
 		dupeNext = false;
-		ta_add_vertex(r);
+		refEmitVertex(r);
 	}
 
 	// Three-Dimensional Homogeneous Clipping of Triangle Strips
@@ -908,7 +1467,7 @@ private:
 };
 
 template <typename T>
-static void sendVertices(const ICHList *list, const T* vtx, bool needClipping)
+static void sendVerticesRef(const ICHList *list, const T* vtx, bool needClipping)
 {
 	Vertex taVtx;
 	verify(list->vertexSize() > 0);
@@ -966,6 +1525,47 @@ static void sendVertices(const ICHList *list, const T* vtx, bool needClipping)
 
 		vtx++;
 	}
+}
+
+
+template <typename T>
+static void verifyVertices(const ICHList *list, const T* vtx, bool needClipping, u32 count, bool hasUV)
+{
+	static u64 lists, vertices, mismatches;
+	refVertices.clear();
+	sendVerticesRef(list, vtx, needClipping);
+	bool same = refVertices.size() == count;
+	for (u32 i = 0; same && i < count; i++)
+	{
+		const Vertex& a = vertexBlock[i];
+		const Vertex& b = refVertices[i];
+		same = memcmp(&a.x, &b.x, 3 * sizeof(float)) == 0
+				&& memcmp(a.col, b.col, 8) == 0 && memcmp(a.col1, b.col1, 8) == 0
+				&& memcmp(&a.nx, &b.nx, 3 * sizeof(float)) == 0;
+		// Without texture coordinates or an environment map the reference
+		// leaves them unset.
+		if (same && (hasUV || envMapping))
+			same = memcmp(&a.u, &b.u, 2 * sizeof(float)) == 0 && memcmp(&a.u1, &b.u1, 2 * sizeof(float)) == 0;
+	}
+	lists++;
+	vertices += count;
+	if (!same && mismatches++ < 20)
+		fprintf(stderr, "ELAN VERIFY: mismatch, list type %x, %u vertices in, %u out (reference %u), clipping %d\n",
+				list->flags, list->vtxCount, count, (u32)refVertices.size(), needClipping);
+	if ((lists % 500000) == 0)
+		fprintf(stderr, "ELAN VERIFY: %llu lists, %llu vertices, %llu mismatches\n",
+				(unsigned long long)lists, (unsigned long long)vertices, (unsigned long long)mismatches);
+}
+#endif
+
+template <typename T>
+static void sendVertices(const ICHList *list, const T* vtx, bool needClipping)
+{
+	const u32 count = convertVertices(list, vtx, needClipping);
+#ifdef KEISHO_ELAN_VERIFY
+	verifyVertices(list, vtx, needClipping, count, sizeof(T) != sizeof(N2_VERTEX) && sizeof(T) != sizeof(N2_VERTEX_VR));
+#endif
+	ta_add_vertices(vertexBlock.data(), count);
 }
 
 class ModifierVolumeClipper
