@@ -276,6 +276,9 @@ struct rend_context
 	std::vector<SortedTriangle> sortedTriangles;
 
 	std::vector<N2Matrix> matrices;
+	// Keisho: whether this frame draws beyond the 4:3 screen (-1: not worked
+	// out yet). See TransformMatrix::getBaseScissor.
+	mutable int keishoWideContent = -1;
 	std::vector<N2LightModel> lightModels;
 
 	void Clear()
@@ -297,6 +300,7 @@ struct rend_context
 
 		fZ_max = 1.0f;
 		matrices.clear();
+		keishoWideContent = -1;
 		lightModels.clear();
 		clearFramebuffer = false;
 	}
@@ -404,6 +408,7 @@ void DeserializeTAContext(Deserializer& deser);
 void ta_add_poly(const PolyParam& pp);
 void ta_add_poly(int listType, const ModifierVolumeParam& mvp);
 void ta_add_vertex(const Vertex& vtx);
+void ta_add_vertices(const Vertex *vtx, u32 count);
 void ta_add_triangle(const ModTriangle& tri);
 int ta_add_matrix(const float *matrix);
 int ta_add_light(const N2LightModel& light);

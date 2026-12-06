@@ -871,6 +871,28 @@ static void update_variables(bool first_startup)
 	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && !strcmp("vertical", var.value))
 		rotate_screen = true;
 
+	// Keisho: the widescreen hack draws 16:9 unless the host asks for 16:10
+	// (the Steam Deck's screen). SuperWidescreen takes its ratio from
+	// settings.display, which nothing else reads in this build.
+	var.key = CORE_OPTION_NAME "_keisho_wide_aspect";
+	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && !strcmp("16:10", var.value))
+	{
+		settings.display.width = 16;
+		settings.display.height = 10;
+		config::SuperWidescreen.override(true);
+	}
+	else
+	{
+		config::SuperWidescreen.override(false);
+	}
+
+	// Keisho: draw on a second thread while the emulated CPU goes on. Each
+	// retro_run() still ends at a vertical blank with its frame finished, which
+	// is what vblank pacing is for, so the mode needs it.
+	var.key = CORE_OPTION_NAME "_keisho_async_render";
+	rend_async_enable(!config::ThreadedRendering && config::VblankPacing
+			&& environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && !strcmp("enabled", var.value));
+
 	var.key = CORE_OPTION_NAME "_internal_resolution";
 	if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
 	{
@@ -1315,6 +1337,8 @@ void retro_run()
 		{
 			startTime = sh4_sched_now64();
 			emu.render();
+			// Keisho: the frame handed to the host must be finished
+			rend_async_drain();
 		}
 	} catch (const FlycastException& e) {
 		ERROR_LOG(COMMON, "%s", e.what());

@@ -12,8 +12,11 @@
 #include "profiler/fc_profiler.h"
 #include "network/ggpo.h"
 
+#include <atomic>
+#include <condition_variable>
 #include <mutex>
 #include <deque>
+#include <thread>
 
 #ifdef LIBRETRO
 void retro_rend_present();
@@ -38,6 +41,8 @@ static bool pend_rend;
 static bool rendererEnabled = true;
 
 static bool presented;
+// Keisho: see rend_async_enable()
+static bool asyncRender;
 static u32 fbAddrHistory[2] { 1, 1 };
 
 class PvrMessageQueue
@@ -59,7 +64,9 @@ public:
 	void enqueue(MessageType type, FramebufferInfo config = FramebufferInfo())
 	{
 		Message msg { type, config };
-		if (config::ThreadedRendering)
+		if (asyncRender)
+			startWorker();
+		if (config::ThreadedRendering || asyncRender)
 		{
 			// FIXME need some synchronization to avoid blinking in densha de go
 			// or use !threaded rendering for emufb?
@@ -124,7 +131,59 @@ public:
 
 	bool waitAndExecute(int timeoutMs = -1)
 	{
-		return execute(dequeue(timeoutMs));
+		Message msg = dequeue(timeoutMs);
+		struct Done {
+			PvrMessageQueue& queue;
+			~Done() {
+				{
+					const lock_guard lock(queue.mutex);
+					queue.executing = false;
+				}
+				queue.idle.notify_all();
+			}
+		} done{ *this };
+		return execute(msg);
+	}
+
+	// Keisho: the thread that draws in the async mode
+	void startWorker()
+	{
+		if (worker.joinable())
+			return;
+		workerQuit = false;
+		worker = std::thread([this]() {
+			while (!workerQuit)
+			{
+				try {
+					waitAndExecute(50);
+				} catch (const std::exception& e) {
+					ERROR_LOG(RENDERER, "async render: %s", e.what());
+				} catch (...) {
+					ERROR_LOG(RENDERER, "async render: unknown exception");
+				}
+			}
+		});
+	}
+
+	void stopWorker()
+	{
+		if (!worker.joinable())
+			return;
+		workerQuit = true;
+		enqueueEvent.Set();
+		worker.join();
+	}
+
+	void drain()
+	{
+		if (!worker.joinable())
+			return;
+		std::unique_lock<std::mutex> lock(mutex);
+		idle.wait(lock, [this]() { return queue.empty() && !executing; });
+	}
+
+	~PvrMessageQueue() {
+		stopWorker();
 	}
 
 	void reset() {
@@ -158,6 +217,9 @@ private:
 				{
 					msg = queue.front();
 					queue.pop_front();
+					// taken and not yet done: drain() must not see an empty,
+					// idle queue in between
+					executing = true;
 				}
 			}
 			if (msg.type != NoMessage) {
@@ -280,9 +342,35 @@ private:
 	cResetEvent enqueueEvent;
 	cResetEvent dequeueEvent;
 	std::deque<Message> queue;
+	std::condition_variable idle;
+	bool executing = false;
+	std::thread worker;
+	std::atomic<bool> workerQuit { false };
 };
 
 static PvrMessageQueue pvrQueue;
+
+void rend_async_enable(bool enabled)
+{
+	if (enabled == asyncRender)
+		return;
+	if (!enabled)
+	{
+		pvrQueue.drain();
+		pvrQueue.stopWorker();
+	}
+	asyncRender = enabled;
+}
+
+bool rend_async() {
+	return asyncRender;
+}
+
+void rend_async_drain()
+{
+	if (asyncRender)
+		pvrQueue.drain();
+}
 
 bool rend_single_frame(const bool& enabled)
 {
@@ -484,6 +572,9 @@ void rend_term_renderer()
 	// also leave the producer side wedged, which manifests as audio/video
 	// drift after a renderer switch.
 	rend_cancel_emu_wait();
+	// Keisho: the async thread must be gone before its renderer is
+	pvrQueue.drain();
+	pvrQueue.stopWorker();
 
 	if (renderer != nullptr)
 	{
@@ -602,7 +693,7 @@ int rend_end_render(int tag, int cycles, int jitter, void *arg)
 		asic_RaiseInterrupt(holly_RENDER_DONE_isp);
 		asic_RaiseInterrupt(holly_RENDER_DONE_vd);
 	}
-	if (pend_rend && config::ThreadedRendering)
+	if (pend_rend && (config::ThreadedRendering || asyncRender))
 		renderEnd.Wait();
 
 	return 0;

@@ -76,7 +76,20 @@ public:
 		getContext()->GetDevice().updateDescriptorSets(writeDescriptorSets, nullptr);
 	}
 
+	// Keisho: bindPerPolyDescriptorSets() below, split so that a caller can
+	// keep the set of a polygon it draws many times
 	void bindPerPolyDescriptorSets(vk::CommandBuffer cmdBuffer, const PolyParam& poly, int polyNumber, vk::Buffer buffer,
+			vk::DeviceSize uniformOffset, vk::DeviceSize lightOffset, bool punchThrough)
+	{
+		bindPerPolyDescriptorSet(cmdBuffer, getPerPolyDescriptorSet(poly, polyNumber, buffer, uniformOffset, lightOffset, punchThrough));
+	}
+
+	void bindPerPolyDescriptorSet(vk::CommandBuffer cmdBuffer, vk::DescriptorSet perPolyDescSet)
+	{
+		cmdBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 1, perPolyDescSet, nullptr);
+	}
+
+	vk::DescriptorSet getPerPolyDescriptorSet(const PolyParam& poly, int polyNumber, vk::Buffer buffer,
 			vk::DeviceSize uniformOffset, vk::DeviceSize lightOffset, bool punchThrough)
 	{
 		vk::DescriptorSet perPolyDescSet;
@@ -113,7 +126,7 @@ public:
 		}
 		else
 			perPolyDescSet = it->second;
-		cmdBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 1, perPolyDescSet, nullptr);
+		return perPolyDescSet;
 	}
 
 	void bindPerPolyDescriptorSets(vk::CommandBuffer cmdBuffer, const ModifierVolumeParam& mvParam, int polyNumber, vk::Buffer buffer,

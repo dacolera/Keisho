@@ -143,10 +143,58 @@ Rect TransformMatrix::intersectTileAndFBScissor() const
 	return rect;
 }
 
+// Keisho: a frame that draws nothing outside the 4:3 screen is a 2D one (a
+// logo, a menu, a title), and widening it only uncovers its background plane
+// as two coloured bands beside the picture. Such a frame keeps the 4:3
+// scissor, which leaves the sides black. A frame goes beyond the screen when
+// it has Naomi 2 geometry, transformed later, or a vertex of a 3D surface
+// outside the screen's width. The answer holds for a few frames after the last wide one, so that a
+// 3D scene with nothing at its edges for an instant does not blink.
+static bool drawsBeyondScreen(const rend_context& ctx)
+{
+	if (ctx.keishoWideContent >= 0)
+		return ctx.keishoWideContent != 0;
+	static int holdFrames;
+	bool wide = !ctx.matrices.empty();
+	if (!wide)
+	{
+		int w, h;
+		getPvrFramebufferSize(ctx, w, h);
+		// Naomi 2 games send a few placeholder vertices at x = -1 every frame
+		const float margin = 4.f;
+		const float left = -margin;
+		const float right = (float)w + margin;
+		// The first four vertices are the background plane's. A 2D layer may
+		// be wider than the screen too (a 768 pixel quad holding a 640 pixel
+		// picture), so only a vertex of a surface with depth counts: one
+		// whose neighbours in the list are at another depth. Every vertex of
+		// a flat quad or triangle has a neighbour at its own depth.
+		const size_t count = ctx.verts.size();
+		const Vertex *verts = ctx.verts.data();
+		for (size_t i = 5; i + 1 < count; i++)
+			if ((verts[i].x < left || verts[i].x > right)
+					&& verts[i].z != verts[i - 1].z && verts[i].z != verts[i + 1].z)
+			{
+				wide = true;
+				break;
+			}
+	}
+	if (wide)
+		holdFrames = 20;
+	else if (holdFrames > 0)
+	{
+		holdFrames--;
+		wide = true;
+	}
+	ctx.keishoWideContent = wide ? 1 : 0;
+	return wide;
+}
+
 Rect TransformMatrix::getBaseScissor() const
 {
 	const bool widescreen = !renderingContext->isRTT && config::Widescreen
-			&& !isClipped() && !config::Rotate90 && !config::EmulateFramebuffer;
+			&& !isClipped() && !config::Rotate90 && !config::EmulateFramebuffer
+			&& drawsBeyondScreen(*renderingContext);
 	if (widescreen)
 	{
 		return Rect{

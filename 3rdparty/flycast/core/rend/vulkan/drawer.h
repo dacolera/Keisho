@@ -27,7 +27,11 @@
 #include "shaders.h"
 #include "texture.h"
 
+#include <array>
+#include <condition_variable>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <vector>
 #include <glm/gtc/type_ptr.hpp>
 
@@ -215,6 +219,35 @@ protected:
 	rend_context *rendContext = nullptr;
 };
 
+// Keisho: copies the frame's vertices and indices into the mapped vertex
+// buffer on a second thread while the first one records the draw commands.
+// The copy is a few megabytes a frame into GPU memory, about 5% of the frame
+// on a Steam Deck, and nothing reads the destination before the commands are
+// submitted. The sources must stay untouched until wait() returns.
+class UploadWorker
+{
+public:
+	~UploadWorker();
+	void start(void *dst0, const void *src0, size_t size0, void *dst1, const void *src1, size_t size1);
+	void wait();
+
+private:
+	void run();
+
+	struct Copy {
+		void *dst;
+		const void *src;
+		size_t size;
+	};
+	std::thread thread;
+	std::mutex mutex;
+	std::condition_variable wake;
+	std::condition_variable done;
+	Copy copies[2] {};
+	bool pending = false;
+	bool quit = false;
+};
+
 class Drawer : public BaseDrawer
 {
 public:
@@ -266,6 +299,26 @@ private:
 	void DrawSorted(const vk::CommandBuffer& cmdBuffer, const std::vector<SortedTriangle>& polys, u32 first, u32 last, bool multipass);
 	void DrawList(const vk::CommandBuffer& cmdBuffer, u32 listType, bool sortTriangles, const std::vector<PolyParam>& polys, u32 first, u32 last);
 	void DrawModVols(const vk::CommandBuffer& cmdBuffer, int first, int count);
+	// Keisho: what DrawPoly works out for a polygon, see MakePolyState
+	struct PolyDrawState
+	{
+		vk::Pipeline pipeline;
+		vk::DescriptorSet descriptorSet;
+		vk::Rect2D scissor;
+		std::array<float, 6> pushConstants;
+		bool push = false;
+		bool valid = false;
+	};
+	PolyDrawState MakePolyState(u32 listType, bool sortTriangles, const PolyParam& poly);
+	void ApplyPolyState(const vk::CommandBuffer& cmdBuffer, const PolyDrawState& state, u32 first, u32 count);
+	// by translucent polygon, for the sorted triangles of one Draw()
+	std::vector<PolyDrawState> sortedStates;
+	// the pipeline bound in the current command buffer
+	vk::Pipeline boundPipeline;
+	UploadWorker uploadWorker;
+	// the buffer kept mapped while uploadWorker fills it, see FinishUpload
+	BufferData *uploadingBuffer = nullptr;
+	void FinishUpload();
 	void UploadMainBuffer(const VertexShaderUniforms& vertexUniforms, const FragmentShaderUniforms& fragmentUniforms);
 
 	int imageIndex = 0;

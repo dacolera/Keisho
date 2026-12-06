@@ -267,6 +267,13 @@ bool VulkanContext::init(retro_hw_render_interface_vulkan *retro_render_if)
 	device = vk::Device(retro_render_if->device);
 	queue = vk::Queue(retro_render_if->queue);
 
+	// Keisho: the host hands over a device it created itself, so the
+	// negotiation callback (VkCreateDevice), which is where the dispatcher is
+	// normally loaded, never runs. Load it here; doing it twice is harmless.
+	VULKAN_HPP_DEFAULT_DISPATCHER.init(retro_render_if->get_instance_proc_addr);
+	VULKAN_HPP_DEFAULT_DISPATCHER.init(instance);
+	VULKAN_HPP_DEFAULT_DISPATCHER.init(device);
+
 	vk::PhysicalDeviceProperties *properties;
 	static vk::PhysicalDeviceProperties props;
 	physicalDevice.getProperties(&props);
@@ -461,7 +468,8 @@ void VulkanContext::beginFrame(vk::Extent2D extent, vk::Image barrierImage)
 	{
 		colorAttachments[currentImage] = std::make_unique<FramebufferAttachment>(physicalDevice, device);
 		colorAttachments[currentImage]->Init(extent.width, extent.height, vk::Format::eR8G8B8A8Unorm,
-				vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled,
+				// Keisho: eTransferSrc so the host can read the picture back for a screenshot.
+				vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferSrc,
 				"COLOR ATTACHMENT " + std::to_string(currentImage));
 		vk::ImageView imageView = colorAttachments[currentImage]->GetImageView();
 		vk::FramebufferCreateInfo createInfo(vk::FramebufferCreateFlags(), *renderPass,

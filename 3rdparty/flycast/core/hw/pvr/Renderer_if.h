@@ -13,6 +13,12 @@ void rend_start_render();
 int rend_end_render(int tag, int cycles, int jitter, void *arg);
 void rend_cancel_emu_wait();
 bool rend_single_frame(const bool& enabled);
+// Keisho: the emulated CPU keeps the calling thread and a second thread takes
+// the render queue, so that a frame is drawn while the game computes the next.
+// rend_async_drain() returns once everything queued has been drawn.
+void rend_async_enable(bool enabled);
+bool rend_async();
+void rend_async_drain();
 void rend_swap_frame(u32 fb_r_sof1);
 void rend_set_fb_write_addr(u32 fb_w_sof1);
 void rend_reset();

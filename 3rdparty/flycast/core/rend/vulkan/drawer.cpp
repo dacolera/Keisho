@@ -41,6 +41,28 @@ TileClipping BaseDrawer::SetTileClip(vk::CommandBuffer cmdBuffer, u32 val, vk::R
 	return clipmode;
 }
 
+// Keisho: the screen render pass loads the previous frame, so a frame kept to
+// the 4:3 scissor in widescreen (see TransformMatrix::getBaseScissor) would
+// leave the sides showing whatever an earlier, wider frame drew there.
+void clearOutsideScissor(vk::CommandBuffer cmdBuffer, const vk::Rect2D& scissor, const vk::Extent2D& viewport)
+{
+	if (!config::Widescreen)
+		return;
+	const int left = scissor.offset.x;
+	const int right = scissor.offset.x + (int)scissor.extent.width;
+	std::array<vk::ClearRect, 2> rects;
+	u32 count = 0;
+	if (left > 0)
+		rects[count++] = vk::ClearRect(vk::Rect2D({ 0, 0 }, { (u32)left, viewport.height }), 0, 1);
+	if (right < (int)viewport.width)
+		rects[count++] = vk::ClearRect(vk::Rect2D({ right, 0 }, { viewport.width - (u32)right, viewport.height }), 0, 1);
+	if (count == 0)
+		return;
+	const vk::ClearAttachment attachment(vk::ImageAspectFlagBits::eColor, 0,
+			vk::ClearColorValue(std::array<float, 4>{ 0.f, 0.f, 0.f, 1.f }));
+	cmdBuffer.clearAttachments(1, &attachment, count, rects.data());
+}
+
 void BaseDrawer::SetBaseScissor(const vk::Extent2D& viewport) {
 	Rect scissor = matrices.getBaseScissor();
 	baseScissor = vk::Rect2D{ {scissor.origin.x, scissor.origin.y}, {(u32)scissor.size.x, (u32)scissor.size.y} };
@@ -116,13 +138,25 @@ void BaseDrawer::scaleAndWriteFramebuffer(vk::CommandBuffer commandBuffer, Frame
 	delete scaledFB;
 }
 
-void Drawer::DrawPoly(const vk::CommandBuffer& cmdBuffer, u32 listType, bool sortTriangles, const PolyParam& poly, u32 first, u32 count)
+// Keisho: DrawPoly() in two halves. Everything a polygon needs is worked out
+// once, without touching the command buffer, and then applied. The sorted
+// translucent list draws the same few hundred polygons thousands of times a
+// frame, a triangle or two at a time, and keeps the first half (DrawSorted).
+Drawer::PolyDrawState Drawer::MakePolyState(u32 listType, bool sortTriangles, const PolyParam& poly)
 {
-	static const float scopeColor[4] = { 0.25f, 0.50f, 0.25f, 1.0f };
-	CommandBufferDebugScope _(cmdBuffer, "DrawPoly", scopeColor);
+	PolyDrawState state;
 
+	Rect rect;
 	vk::Rect2D scissorRect;
-	TileClipping tileClip = SetTileClip(cmdBuffer, poly.tileclip, scissorRect);
+	TileClipping tileClip = matrices.getTileClip(poly.tileclip, rect);
+	if (tileClip != TileClipping::Off)
+	{
+		scissorRect.offset.x = rect.origin.x;
+		scissorRect.offset.y = rect.origin.y;
+		scissorRect.extent.width = rect.size.x;
+		scissorRect.extent.height = rect.size.y;
+	}
+	state.scissor = tileClip == TileClipping::Outside ? scissorRect : baseScissor;
 
 	float trilinearAlpha = 1.f;
 	if (poly.tsp.FilterMode > 1 && poly.pcw.Texture && listType != ListType_Punch_Through && poly.tcw.MipMapped == 1)
@@ -149,7 +183,7 @@ void Drawer::DrawPoly(const vk::CommandBuffer& cmdBuffer, u32 listType, bool sor
 
 	if (tileClip == TileClipping::Inside || trilinearAlpha != 1.f || gpuPalette != 0)
 	{
-		const std::array<float, 6> pushConstants = {
+		state.pushConstants = {
 				(float)scissorRect.offset.x,
 				(float)scissorRect.offset.y,
 				(float)scissorRect.offset.x + (float)scissorRect.extent.width,
@@ -157,11 +191,10 @@ void Drawer::DrawPoly(const vk::CommandBuffer& cmdBuffer, u32 listType, bool sor
 				trilinearAlpha,
 				palette_index
 		};
-		cmdBuffer.pushConstants<float>(pipelineManager->GetPipelineLayout(), vk::ShaderStageFlagBits::eFragment, 0, pushConstants);
+		state.push = true;
 	}
 
-	vk::Pipeline pipeline = pipelineManager->GetPipeline(listType, sortTriangles, poly, gpuPalette, dithering);
-	cmdBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+	state.pipeline = pipelineManager->GetPipeline(listType, sortTriangles, poly, gpuPalette, dithering);
 	if (poly.pcw.Texture || poly.isNaomi2())
 	{
 		vk::DeviceSize offset = 0;
@@ -184,10 +217,34 @@ void Drawer::DrawPoly(const vk::CommandBuffer& cmdBuffer, u32 listType, bool sor
 				break;
 			}
 		}
-		descriptorSets.bindPerPolyDescriptorSets(cmdBuffer, poly, index, curMainBuffer, offset, offsets.lightsOffset,
+		state.descriptorSet = descriptorSets.getPerPolyDescriptorSet(poly, index, curMainBuffer, offset, offsets.lightsOffset,
 				listType == ListType_Punch_Through);
 	}
+	state.valid = true;
+	return state;
+}
+
+void Drawer::ApplyPolyState(const vk::CommandBuffer& cmdBuffer, const PolyDrawState& state, u32 first, u32 count)
+{
+	SetScissor(cmdBuffer, state.scissor);
+	if (state.push)
+		cmdBuffer.pushConstants<float>(pipelineManager->GetPipelineLayout(), vk::ShaderStageFlagBits::eFragment, 0, state.pushConstants);
+	if (state.pipeline != boundPipeline)
+	{
+		cmdBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, state.pipeline);
+		boundPipeline = state.pipeline;
+	}
+	if (state.descriptorSet)
+		descriptorSets.bindPerPolyDescriptorSet(cmdBuffer, state.descriptorSet);
 	cmdBuffer.drawIndexed(count, 1, first, 0, 0);
+}
+
+void Drawer::DrawPoly(const vk::CommandBuffer& cmdBuffer, u32 listType, bool sortTriangles, const PolyParam& poly, u32 first, u32 count)
+{
+	static const float scopeColor[4] = { 0.25f, 0.50f, 0.25f, 1.0f };
+	CommandBufferDebugScope _(cmdBuffer, "DrawPoly", scopeColor);
+
+	ApplyPolyState(cmdBuffer, MakePolyState(listType, sortTriangles, poly), first, count);
 }
 
 void Drawer::DrawSorted(const vk::CommandBuffer& cmdBuffer, const std::vector<SortedTriangle>& polys, u32 first, u32 last, bool multipass)
@@ -198,8 +255,15 @@ void Drawer::DrawSorted(const vk::CommandBuffer& cmdBuffer, const std::vector<So
 	static const float scopeColor[4] = { 0.25f, 0.50f, 0.50f, 1.0f };
 	CommandBufferDebugScope _(cmdBuffer, "DrawSorted", scopeColor);
 
+	if (sortedStates.size() < rendContext->global_param_tr.size())
+		sortedStates.resize(rendContext->global_param_tr.size());
 	for (u32 idx = first; idx < last; idx++)
-		DrawPoly(cmdBuffer, ListType_Translucent, true, rendContext->global_param_tr[polys[idx].polyIndex], polys[idx].first, polys[idx].count);
+	{
+		PolyDrawState& state = sortedStates[polys[idx].polyIndex];
+		if (!state.valid)
+			state = MakePolyState(ListType_Translucent, true, rendContext->global_param_tr[polys[idx].polyIndex]);
+		ApplyPolyState(cmdBuffer, state, polys[idx].first, polys[idx].count);
+	}
 	if (multipass && config::TranslucentPolygonDepthMask)
 	{
 		// Write to the depth buffer now. The next render pass might need it. (Cosmic Smash)
@@ -211,6 +275,7 @@ void Drawer::DrawSorted(const vk::CommandBuffer& cmdBuffer, const std::vector<So
 				continue;
 			vk::Pipeline pipeline = pipelineManager->GetDepthPassPipeline(polyParam.isp.CullMode, polyParam.isNaomi2());
 			cmdBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+			boundPipeline = pipeline;
 			vk::Rect2D scissorRect;
 			SetTileClip(cmdBuffer, polyParam.tileclip, scissorRect);
 			cmdBuffer.drawIndexed(param.count, 1, rendContext->idx.size() + param.first, 0, 0);
@@ -266,6 +331,7 @@ void Drawer::DrawModVols(const vk::CommandBuffer& cmdBuffer, int first, int coun
 			pipeline = pipelineManager->GetModifierVolumePipeline(ModVolMode::Xor, param.isp.CullMode, param.isNaomi2());	// XOR'ing (closed volume)
 
 		cmdBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+		boundPipeline = pipeline;
 		descriptorSets.bindPerPolyDescriptorSets(cmdBuffer, param, first + cmv, curMainBuffer, offsets.naomi2ModVolOffset);
 		SetTileClip(cmdBuffer, param.tileclip, scissorRect);
 		// TODO inside clipping
@@ -277,6 +343,7 @@ void Drawer::DrawModVols(const vk::CommandBuffer& cmdBuffer, int first, int coun
 			// Sum the area
 			pipeline = pipelineManager->GetModifierVolumePipeline(mv_mode == 1 ? ModVolMode::Inclusion : ModVolMode::Exclusion, param.isp.CullMode, param.isNaomi2());
 			cmdBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+			boundPipeline = pipeline;
 			cmdBuffer.draw((param.first + param.count - mod_base) * 3, 1, mod_base * 3, 0);
 			mod_base = -1;
 		}
@@ -289,19 +356,84 @@ void Drawer::DrawModVols(const vk::CommandBuffer& cmdBuffer, int first, int coun
 
 	pipeline = pipelineManager->GetModifierVolumePipeline(ModVolMode::Final, 0, false);
 	cmdBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
+	boundPipeline = pipeline;
 	cmdBuffer.drawIndexed(4, 1, 0, 0, 0);
+}
+
+UploadWorker::~UploadWorker()
+{
+	if (!thread.joinable())
+		return;
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		quit = true;
+	}
+	wake.notify_one();
+	thread.join();
+}
+
+void UploadWorker::start(void *dst0, const void *src0, size_t size0, void *dst1, const void *src1, size_t size1)
+{
+	if (!thread.joinable())
+		thread = std::thread(&UploadWorker::run, this);
+	{
+		std::lock_guard<std::mutex> lock(mutex);
+		copies[0] = { dst0, src0, size0 };
+		copies[1] = { dst1, src1, size1 };
+		pending = true;
+	}
+	wake.notify_one();
+}
+
+void UploadWorker::wait()
+{
+	std::unique_lock<std::mutex> lock(mutex);
+	done.wait(lock, [this] { return !pending; });
+}
+
+void UploadWorker::run()
+{
+	std::unique_lock<std::mutex> lock(mutex);
+	for (;;)
+	{
+		wake.wait(lock, [this] { return pending || quit; });
+		if (quit)
+			return;
+		const Copy work[2] = { copies[0], copies[1] };
+		lock.unlock();
+		for (const Copy& copy : work)
+			if (copy.size != 0)
+				memcpy(copy.dst, copy.src, copy.size);
+		lock.lock();
+		pending = false;
+		done.notify_one();
+	}
+}
+
+void Drawer::FinishUpload()
+{
+	if (uploadingBuffer == nullptr)
+		return;
+	uploadWorker.wait();
+	uploadingBuffer->UnmapMemory();
+	uploadingBuffer = nullptr;
 }
 
 void Drawer::UploadMainBuffer(const VertexShaderUniforms& vertexUniforms, const FragmentShaderUniforms& fragmentUniforms)
 {
 	BufferPacker packer;
 
+	const size_t vertexSize = rendContext->verts.size() * sizeof(decltype(*rendContext->verts.data()));
+	const size_t indexSize = rendContext->idx.size() * sizeof(decltype(*rendContext->idx.data()));
+	// Keisho: a null chunk only reserves its place, the worker fills it
+	const bool threaded = vertexSize + indexSize >= 256 * 1024;
+
 	// Vertex
-	packer.add(rendContext->verts.data(), rendContext->verts.size() * sizeof(decltype(*rendContext->verts.data())));
+	packer.add(threaded ? nullptr : rendContext->verts.data(), vertexSize);
 	// Modifier Volumes
 	offsets.modVolOffset = packer.add(rendContext->modtrig.data(), rendContext->modtrig.size() * sizeof(decltype(*rendContext->modtrig.data())));
 	// Index
-	offsets.indexOffset = packer.add(rendContext->idx.data(), rendContext->idx.size() * sizeof(decltype(*rendContext->idx.data())));
+	offsets.indexOffset = packer.add(threaded ? nullptr : rendContext->idx.data(), indexSize);
 	// Uniform buffers
 	offsets.vertexUniformOffset = packer.addUniform(&vertexUniforms, sizeof(vertexUniforms));
 	offsets.fragmentUniformOffset = packer.addUniform(&fragmentUniforms, sizeof(fragmentUniforms));
@@ -316,10 +448,24 @@ void Drawer::UploadMainBuffer(const VertexShaderUniforms& vertexUniforms, const 
 	BufferData *buffer = GetMainBuffer(packer.size());
 	packer.upload(*buffer);
 	curMainBuffer = buffer->buffer.get();
+	if (threaded)
+	{
+		u8 *mapped = (u8 *)buffer->MapMemory();
+		uploadingBuffer = buffer;
+		uploadWorker.start(mapped, rendContext->verts.data(), vertexSize,
+				mapped + offsets.indexOffset, rendContext->idx.data(), indexSize);
+	}
 }
 
 bool Drawer::Draw(const Texture *fogTexture, const Texture *paletteTexture)
 {
+	// the vertex copy started by UploadMainBuffer ends before this returns,
+	// also when a Vulkan call throws
+	struct UploadGuard {
+		Drawer& drawer;
+		~UploadGuard() { drawer.FinishUpload(); }
+	} uploadGuard{ *this };
+
 	FragmentShaderUniforms fragUniforms = MakeFragmentUniforms<FragmentShaderUniforms>();
 	dithering = config::EmulateFramebuffer && rendContext->fb_W_CTRL.fb_dither && rendContext->fb_W_CTRL.fb_packmode <= 3;
 	if (dithering)
@@ -344,6 +490,8 @@ bool Drawer::Draw(const Texture *fogTexture, const Texture *paletteTexture)
 	}
 
 	currentScissor = vk::Rect2D();
+	boundPipeline = nullptr;
+	sortedStates.clear();
 
 	vk::CommandBuffer cmdBuffer = BeginRenderPass();
 
@@ -715,6 +863,7 @@ vk::CommandBuffer ScreenDrawer::BeginRenderPass()
 
 	SetBaseScissor(viewport);
 	currentCommandBuffer.setScissor(0, baseScissor);
+	clearOutsideScissor(currentCommandBuffer, baseScissor, viewport);
 
 	return currentCommandBuffer;
 }
