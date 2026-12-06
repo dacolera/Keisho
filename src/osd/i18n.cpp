@@ -15,6 +15,10 @@
 // that licence. See LICENSE and NOTICE.
 //
 #include "osd/i18n.h"
+
+#if defined(__PROSPERO__)
+#include "osd/ps5_platform.h"
+#endif
 #include "core/config.h"
 #include "core/log.h"
 #include "core/types.h"
@@ -781,6 +785,10 @@ void init()
 #if defined(__PROSPERO__)
     // A PS5 native title cannot chdir into its folder: look there directly.
     candidates.emplace_back("/app0/lang");
+    // Where the folder install really is: /app0 does not always show it.
+    if (const std::string title = osd::ps5_title_dir(); !title.empty()) {
+        candidates.push_back(std::filesystem::path(title) / "lang");
+    }
     candidates.emplace_back("/data/homebrew/Keisho/lang");
 #endif
     if (const char* base = SDL_GetBasePath(); base != nullptr) {
