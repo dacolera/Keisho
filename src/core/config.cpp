@@ -1192,6 +1192,20 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             }
         } else if (key == "dns_server") {
             out->dns_server = value;
+        } else if (key == "update_channel") {
+            if (value == "stable" || value == "experimental" || value == "dev") {
+                out->update_channel = value;
+            } else {
+                bad_value();
+            }
+        } else if (key == "update_check") {
+            if (!parse_bool(value, &out->update_check)) {
+                bad_value();
+            }
+        } else if (key == "update_url") {
+            if (!value.empty()) out->update_url = value;
+        } else if (key == "update_install_dir") {
+            out->update_install_dir = value;
         } else if (key == "log_level") {
             log::Level level = log::Level::Info;
             if (parse_log_level(value, &level)) {
@@ -1330,6 +1344,11 @@ bool save_config(const std::string& path, const Config& config)
         << "crosshair_dir = " << config.crosshair_dir << "\n"
         << "scrape_artwork = " << bool_text(config.scrape_artwork) << "\n"
         << "dns_server = " << config.dns_server << "\n"
+        << "\n[updates]\n"
+        << "update_channel = " << config.update_channel << "\n"
+        << "update_check = " << bool_text(config.update_check) << "\n"
+        << "update_url = " << config.update_url << "\n"
+        << "update_install_dir = " << config.update_install_dir << "\n"
         << "\n[wheel]\n"
         << "wheel_steer_degrees = " << config.wheel_steer_degrees << "\n"
         << "wheel_lock_degrees = " << config.wheel_lock_degrees << "\n"

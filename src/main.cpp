@@ -57,6 +57,7 @@
 #include "osd/input.h"
 #include "osd/scraper.h"
 #include "osd/touch_gamepad.h"
+#include "osd/updater.h"
 #include "osd/window.h"
 #include "render/backend.h"
 #include "render/model3/soft_backend.h"
@@ -1201,6 +1202,10 @@ int main(int argc, char** argv)
     options.config.artwork_dir    = from_file.artwork_dir;
     options.config.scrape_artwork = from_file.scrape_artwork;
     options.config.dns_server = from_file.dns_server;
+    options.config.update_channel     = from_file.update_channel;
+    options.config.update_check       = from_file.update_check;
+    options.config.update_url         = from_file.update_url;
+    options.config.update_install_dir = from_file.update_install_dir;
     if (!options.given.log_level) {
         options.config.log_level = from_file.log_level;
     }
@@ -2318,6 +2323,30 @@ int main(int argc, char** argv)
         // Declared here so its destructor joins the thread after the loop but
         // before the backend is torn down.
         osd::Scraper scraper;
+
+        // Self-update, where Keisho is installed as a folder it may rewrite.
+        // Declared here for the same reason as the scraper.
+        osd::Updater updater;
+#if defined(SM2_PS5_TITLE)
+        {
+            osd::http::set_dns_server(options.config.dns_server);
+            osd::Updater::Settings settings;
+            settings.base_url    = options.config.update_url;
+            settings.channel     = options.config.update_channel;
+            settings.platform    = "ps5";
+            settings.build       = osd::Updater::running_build();
+            settings.executable  = "eboot.bin";
+            settings.install_dir = options.config.update_install_dir.empty()
+                                       ? osd::ps5_title_dir()
+                                       : options.config.update_install_dir;
+            if (settings.install_dir.empty()) {
+                SM2_WARN("updater: the folder Keisho is installed in was not found; set update_install_dir");
+            }
+            updater.configure(std::move(settings));
+            gui.set_updater(&updater);
+            if (updater.supported() && options.config.update_check) updater.check();
+        }
+#endif
 
         // Build the picker's entry list from the launchable sets and turn it on.
         // Used at startup and when Esc unloads a game to return here.

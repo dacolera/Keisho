@@ -34,6 +34,7 @@ struct SDL_Window;
 namespace sm2::osd {
 
 class Scraper;
+class Updater;
 struct FolderScan;
 
 /// ImGui overlay drawn on top of the emulator's output.
@@ -319,6 +320,10 @@ public:
                        Scraper* scraper);
 
     [[nodiscard]] bool picker_active() const { return m_picker_enabled; }
+
+    /// The updater the System page shows and drives; null (the default) or one
+    /// that is not supported() leaves the page without an Updates group.
+    void set_updater(Updater* updater) { m_updater = updater; }
 
     /// Turn the picker off (a game launched); entries are kept for re-showing.
     void hide_picker();
@@ -631,6 +636,7 @@ private:
     std::vector<PickerEntry>   m_picker_entries;
     render::Backend*           m_picker_backend = nullptr;
     Scraper*                   m_picker_scraper = nullptr;
+    Updater*                   m_updater = nullptr;
     int                        m_picker_selected = 0;
     std::optional<std::string> m_pending_launch;
     std::string                m_picker_last_launched;  ///< reselect on return

@@ -35,6 +35,12 @@ inline constexpr const char* kPs5RomDir  = "/data/keisho/roms";
 /// Call first thing in main(). `argv0` may be null or relative.
 void ps5_prepare_environment(const char* argv0);
 
+/// The folder the title is installed in, as a path it can write: where
+/// ShadowMountPlus keeps a folder install (/app0 is that folder mounted, and
+/// not writable). Empty when it is not found; `update_install_dir` in the
+/// configuration then says where it is.
+[[nodiscard]] std::string ps5_title_dir();
+
 /// The folder games.xml was found in, or empty.
 [[nodiscard]] const std::string& ps5_install_dir();
 

@@ -260,6 +260,9 @@ Third-party dependencies
     (ImGui's copy, also used to draw shaped glyphs)
   HarfBuzz                  — Old MIT licence   — Behdad Esfahbod et al.
   SheenBidi                 — Apache-2.0        — Muhammad Tayyab Akram
+  TweetNaCl: public domain, Daniel J. Bernstein, Tanja Lange, Peter Schwabe
+    et al. (3rdparty/tweetnacl; Ed25519 and SHA-512, to verify a release
+    before the updater installs it)
   libcurl                   — curl licence      — Daniel Stenberg et al.
     (optional, for the game picker's artwork scraping; linked from the
     system, not vendored under 3rdparty/. The PS5 title builds its own

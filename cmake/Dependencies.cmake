@@ -283,6 +283,20 @@ else()
     target_compile_options(sm2_stb PRIVATE -w)
 endif()
 
+# ---------------------------------------------------------------------------
+# TweetNaCl: Ed25519 and SHA-512, for verifying a release before installing it
+# ---------------------------------------------------------------------------
+# Two public-domain files with no repository of their own, so they are
+# committed like the LZMA SDK. release/keisho-sign.c signs with the same.
+add_library(sm2_tweetnacl STATIC "${CMAKE_SOURCE_DIR}/3rdparty/tweetnacl/tweetnacl.c")
+target_include_directories(sm2_tweetnacl SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/3rdparty/tweetnacl")
+set_target_properties(sm2_tweetnacl PROPERTIES C_STANDARD 11)
+if(MSVC)
+    target_compile_options(sm2_tweetnacl PRIVATE /w)
+else()
+    target_compile_options(sm2_tweetnacl PRIVATE -w)
+endif()
+
 if(NOT SM2_CORE_ONLY)  # the window, GUI and GPU side; the core-only (PS5 bench) build skips it
 # ---------------------------------------------------------------------------
 # libcurl — HTTP for the game picker's artwork scraper (soft dependency)

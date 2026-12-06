@@ -22,6 +22,7 @@
 add_library(sm2_core STATIC
     core/archive.cpp
     core/config.cpp
+    core/json.cpp
     core/cpu_topology.cpp
     core/log.cpp
     core/net.cpp
@@ -420,6 +421,7 @@ add_library(sm2_osd STATIC
     osd/input.cpp
     osd/http.cpp
     osd/scraper.cpp
+    osd/updater.cpp
     osd/touch_gamepad.cpp
     osd/ui_text.cpp
     osd/ui/kit.cpp
@@ -495,6 +497,19 @@ target_link_libraries(sm2_osd
         sm2_sheenbidi
         sm2_warnings
 )
+# The updater: release signatures (TweetNaCl) and the identifier of this build,
+# rewritten at each build from `git describe`.
+target_link_libraries(sm2_osd PRIVATE sm2_tweetnacl)
+set(SM2_BUILD_ID_HEADER "${CMAKE_BINARY_DIR}/generated/build_id.h")
+add_custom_target(sm2_build_id
+    COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_SOURCE_DIR} -DOUTPUT=${SM2_BUILD_ID_HEADER}
+            -P ${CMAKE_SOURCE_DIR}/cmake/BuildId.cmake
+    BYPRODUCTS ${SM2_BUILD_ID_HEADER}
+    COMMENT "Recording the build identifier"
+    VERBATIM)
+add_dependencies(sm2_osd sm2_build_id)
+target_include_directories(sm2_osd PRIVATE "${CMAKE_BINARY_DIR}/generated")
+
 # libcurl for everything that reaches the network (osd/http.cpp: artwork,
 # updates, library sync); absent -> those compile to no-ops.
 if(SM2_HAVE_CURL)
