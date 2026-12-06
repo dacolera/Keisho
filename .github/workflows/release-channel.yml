@@ -1,0 +1,57 @@
+# Publishes an update channel when its branch moves: accepting a pull request
+# into main, experimental or stable is the decision to release there.
+#
+# The build needs the PS5 toolchain and the key that signs updates, and both
+# stay on the machine that has them: this runs on a self-hosted runner there
+# (label keisho-ps5), which calls release/release-ps5.sh as a person would.
+# See release/README.md.
+#
+# Only a push to one of the three branches starts it. It must never run for a
+# pull request: on a self-hosted runner that would be someone else's code on
+# that machine.
+name: Release channel
+
+on:
+  push:
+    branches: [ main, experimental, stable ]
+
+concurrency:
+  group: release-channel-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish ${{ github.ref_name }}
+    if: github.repository == 'dacolera/Keisho'
+    runs-on: [ self-hosted, keisho-ps5 ]
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEISHO_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      MESSAGE: ${{ github.event.head_commit.message }}
+    steps:
+      - name: Build, sign and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          case $BRANCH in
+              main) channel=dev ;;
+              *) channel=$BRANCH ;;
+          esac
+          # The notes are what was merged: a pull request's title is the third
+          # line of its merge commit, and any other commit has its subject.
+          notes=$(sed -n '1p' <<< "$MESSAGE")
+          if [[ $notes == "Merge pull request "* ]]; then
+              title=$(sed -n '3p' <<< "$MESSAGE")
+              [[ -n $title ]] && notes=$title
+          fi
+          # The channel's own checkout on this machine, brought to what was
+          # pushed so that the script that runs is the branch's own.
+          tree=${KEISHO_CHANNELS_DIR:?set on the runner}/$channel
+          git -C "$tree" fetch --quiet origin
+          git -C "$tree" merge --quiet --ff-only "origin/$BRANCH"
+          "$tree/release/release-ps5.sh" "$channel" "$notes"
