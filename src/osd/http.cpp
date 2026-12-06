@@ -24,10 +24,12 @@
 #include <cstring>
 #include <filesystem>
 #include <mutex>
+#include <string_view>
 #include <system_error>
 
 #if defined(SM2_HAVE_CURL)
 #include <curl/curl.h>
+#include <miniz.h>
 #endif
 
 #if defined(SM2_HTTP_CA_BUNDLE)
@@ -216,9 +218,75 @@ size_t append_to_string(char* ptr, size_t size, size_t nmemb, void* userdata)
     return size * nmemb;
 }
 
+/// How the server says it encoded the body.
+enum class Encoding { Identity, Gzip, Deflate };
+
+/// Notes a Content-Encoding header. The last response's counts: a redirect's
+/// headers come first and each response starts with its status line.
+size_t note_header(char* data, size_t size, size_t count, void* userdata)
+{
+    auto*                  encoding = static_cast<Encoding*>(userdata);
+    const std::string_view line(data, size * count);
+    if (line.substr(0, 5) == "HTTP/") *encoding = Encoding::Identity;
+    static constexpr std::string_view kName = "content-encoding:";
+    if (line.size() > kName.size()) {
+        bool named = true;
+        for (size_t i = 0; i < kName.size(); ++i) {
+            const char c = line[i] >= 'A' && line[i] <= 'Z' ? static_cast<char>(line[i] + 32) : line[i];
+            if (c != kName[i]) named = false;
+        }
+        if (named) {
+            const std::string_view value = line.substr(kName.size());
+            if (value.find("gzip") != std::string_view::npos) *encoding = Encoding::Gzip;
+            else if (value.find("deflate") != std::string_view::npos) *encoding = Encoding::Deflate;
+        }
+    }
+    return size * count;
+}
+
+/// Undoes a gzip or deflate Content-Encoding in place. Some servers compress
+/// whether asked to or not (ArcadeDB does), and libcurl only decodes what it
+/// asked for, which a build without zlib never does.
+[[nodiscard]] bool decode_body(std::string* body, Encoding encoding)
+{
+    if (encoding == Encoding::Identity || body->empty()) return true;
+    const auto* data = reinterpret_cast<const unsigned char*>(body->data());
+    size_t      size = body->size();
+    int         flags = TINFL_FLAG_PARSE_ZLIB_HEADER;
+    if (encoding == Encoding::Gzip) {
+        // RFC 1952: a 10-byte header, optional fields, raw deflate, 8-byte trailer.
+        if (size < 18 || data[0] != 0x1f || data[1] != 0x8b || data[2] != 8) return false;
+        const unsigned field_flags = data[3];
+        size_t         at = 10;
+        if ((field_flags & 0x04) != 0) {  // extra field
+            if (at + 2 > size) return false;
+            at += 2 + (data[at] | (static_cast<size_t>(data[at + 1]) << 8));
+        }
+        for (const unsigned bit : {0x08u, 0x10u}) {  // file name, comment
+            if ((field_flags & bit) == 0) continue;
+            while (at < size && data[at] != 0) ++at;
+            ++at;
+        }
+        if ((field_flags & 0x02) != 0) at += 2;  // header checksum
+        if (at + 8 > size) return false;
+        data += at;
+        size -= at + 8;
+        flags = 0;
+    } else if (size >= 2 && ((data[0] & 0x0f) != 8 || ((data[0] << 8) | data[1]) % 31 != 0)) {
+        flags = 0;  // "deflate" sent without its zlib wrapper, as some servers do
+    }
+    size_t out_size = 0;
+    void*  out = tinfl_decompress_mem_to_heap(data, size, &out_size, flags);
+    if (out == nullptr) return false;
+    body->assign(static_cast<const char*>(out), out_size);
+    mz_free(out);
+    return true;
+}
+
 struct Transfer {
     CURL*       curl    = nullptr;
     curl_slist* headers = nullptr;
+    Encoding    encoding = Encoding::Identity;
     char        error[CURL_ERROR_SIZE] = {};
 
     Transfer(const std::string& url, const Options& options)
@@ -237,6 +305,8 @@ struct Transfer {
         curl_easy_setopt(curl, CURLOPT_TIMEOUT, options.timeout_seconds);
         curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);  // thread-safe timeouts
         curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, error);
+        curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, note_header);
+        curl_easy_setopt(curl, CURLOPT_HEADERDATA, &encoding);
         if (headers != nullptr) curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 #if defined(SM2_HTTP_CA_BUNDLE)
         curl_blob blob;
@@ -257,11 +327,16 @@ struct Transfer {
     Transfer(const Transfer&)            = delete;
     Transfer& operator=(const Transfer&) = delete;
 
-    Result perform(const std::string& url)
+    /// Runs the transfer; `body`, when given, is what it collected, and is
+    /// decoded here if the server encoded it.
+    Result perform(const std::string& url, std::string* body = nullptr)
     {
         Result result;
-        const CURLcode rc = curl_easy_perform(curl);
+        CURLcode rc = curl_easy_perform(curl);
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &result.status);
+        if (rc == CURLE_OK && body != nullptr && !decode_body(body, encoding)) {
+            rc = CURLE_BAD_CONTENT_ENCODING;
+        }
         if (rc != CURLE_OK) {
             result.error = error[0] != '\0' ? error : curl_easy_strerror(rc);
             while (!result.error.empty() && (result.error.back() == '\n' || result.error.back() == ' ')) {
@@ -328,7 +403,7 @@ Result get(const std::string& url, std::string* body, const Options& options)
     body->clear();
     curl_easy_setopt(transfer.curl, CURLOPT_WRITEFUNCTION, append_to_string);
     curl_easy_setopt(transfer.curl, CURLOPT_WRITEDATA, body);
-    return transfer.perform(url);
+    return transfer.perform(url, body);
 }
 
 Result post(const std::string& url, const std::string& payload, std::string* body,
@@ -342,7 +417,7 @@ Result post(const std::string& url, const std::string& payload, std::string* bod
                      static_cast<curl_off_t>(payload.size()));
     curl_easy_setopt(transfer.curl, CURLOPT_WRITEFUNCTION, append_to_string);
     curl_easy_setopt(transfer.curl, CURLOPT_WRITEDATA, body);
-    return transfer.perform(url);
+    return transfer.perform(url, body);
 }
 
 Result download(const std::string& url, const std::string& path, const Options& options,

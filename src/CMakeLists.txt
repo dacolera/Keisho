@@ -513,7 +513,7 @@ target_include_directories(sm2_osd PRIVATE "${CMAKE_BINARY_DIR}/generated")
 # libcurl for everything that reaches the network (osd/http.cpp: artwork,
 # updates, library sync); absent -> those compile to no-ops.
 if(SM2_HAVE_CURL)
-    target_link_libraries(sm2_osd PRIVATE CURL::libcurl)
+    target_link_libraries(sm2_osd PRIVATE CURL::libcurl sm2_miniz)
     target_compile_definitions(sm2_osd PRIVATE SM2_HAVE_CURL=1)
     if(PS5 AND SM2_PS5_TITLE)
         # No certificate store for a title to read: the CA bundle is embedded.
