@@ -196,7 +196,14 @@ if(NINTENDO_SWITCH)
 		IMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS)
 
 elseif(LIBRETRO)
-	add_library(${PROJECT_NAME} SHARED core/emulator.cpp)
+	# Keisho: KEISHO_STATIC_CORE builds the core as an archive, for the hosts
+	# that cannot load a library at run time (the PS5 title).
+	if(KEISHO_STATIC_CORE)
+		add_library(${PROJECT_NAME} STATIC core/emulator.cpp)
+		set(CMAKE_STATIC_LIBRARY_PREFIX "")
+	else()
+		add_library(${PROJECT_NAME} SHARED core/emulator.cpp)
+	endif()
 	if(APPLE)
 		if(NOT IOS)
 			set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-undefined,error")

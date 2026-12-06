@@ -805,7 +805,7 @@ class Arm7Compiler : public Xbyak::CodeGenerator
 	}
 
 public:
-	Arm7Compiler() : Xbyak::CodeGenerator(recompiler::spaceLeft(), recompiler::currentCode()) { }
+	Arm7Compiler() : Xbyak::CodeGenerator(recompiler::spaceLeft(), recompiler::currentCode()) { execOffset = recompiler::rx_offset; }
 
 	void compile(const std::vector<ArmOp>& block_ops, u32 cycles)
 	{
@@ -970,14 +970,14 @@ public:
 
 		size_t savedSize = getSize();
 		setSize(recompiler::spaceLeft() - 128 - startOffset); // FIXME size of unwind record unknown
-		size_t unwindSize = unwinder.end(getSize());
+		size_t unwindSize = unwinder.end(getSize(), execOffset);
 		verify(unwindSize <= 128);
 		setSize(savedSize);
 
 		ready();
-		arm_compilecode = (void (*)())getCode();
-		arm_mainloop = (arm_mainloop_t)arm_mainloop_label.getAddress();
-		arm_dispatch = (void (*)())arm_dispatch_label.getAddress();
+		arm_compilecode = (void (*)())recompiler::writeToExec((void *)getCode());
+		arm_mainloop = (arm_mainloop_t)recompiler::writeToExec((void *)arm_mainloop_label.getAddress());
+		arm_dispatch = (void (*)())recompiler::writeToExec((void *)arm_dispatch_label.getAddress());
 
 		recompiler::advance(getSize());
 	}

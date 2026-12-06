@@ -534,6 +534,27 @@ public:
 			die("Invalid block end type");
 		}
 
+		// Keisho: go straight to the next block instead of returning to the
+		// main loop for it. The loop's single indirect call was mispredicted
+		// for most blocks; a jump of its own at the end of every block is
+		// predicted well, and the call into bm_GetCodeByVAddr goes away. The
+		// block table is still what is followed, so discarding a block needs
+		// nothing more, and the time slice is checked as the loop checks it.
+		// With the MMU on the lookup is more than a table read, and an
+		// interrupt block has just changed the pc: both return as before.
+		if (!mmu_enabled() && block->BlockType != BET_DynamicIntr && block->BlockType != BET_StaticIntr)
+		{
+			mov(edx, dword[rax]);			// next pc
+			mov(rcx, (uintptr_t)&sh4ctx.cycle_counter);
+			cmp(dword[rcx], 0);
+			jle(exit_block);
+			shr(edx, 1);
+			and_(edx, FPCB_MASK);
+			mov(rcx, (uintptr_t)p_sh4rcb->fpcb);
+			add(rsp, STACK_ALIGN);
+			jmp(qword[rcx + rdx * 8]);
+		}
+
 		L(exit_block);
 		add(rsp, STACK_ALIGN);
 		ret();
@@ -726,7 +747,7 @@ public:
 		pop(rbp);
 		pop(rbx);
 		ret();
-		size_t unwindSize = unwinder.end(getSize());
+		size_t unwindSize = unwinder.end(getSize(), execOffset);
 		setSize(getSize() + unwindSize);
 
 		unwinder.start((void *)getCurr());
@@ -750,13 +771,15 @@ public:
 
 		size_t savedSize = getSize();
 		setSize(codeBuffer.getFreeSpace() - 128 - startOffset);
-		unwindSize = unwinder.end(getSize());
+		unwindSize = unwinder.end(getSize(), execOffset);
 		verify(unwindSize <= 128);
 		setSize(savedSize);
 
 		ready();
-		mainloop = (void (*)())getCode();
-		handleException = (void(*)())handleExceptionLabel.getAddress();
+		// Keisho: these are called and jumped to, so they are addresses in
+		// the executable view, like the memory handlers below
+		mainloop = (void (*)())CC_RW2RX(getCode());
+		handleException = (void(*)())CC_RW2RX(handleExceptionLabel.getAddress());
 
 		codeBuffer.advance(getSize());
 	}
@@ -1100,7 +1123,7 @@ private:
 					sz -= 2;
 					sa += 2;
 				}
-				jne(reinterpret_cast<const void*>(CC_RX2RW(&ngen_blockcheckfail)));
+				jne(reinterpret_cast<const void*>(&ngen_blockcheckfail));
 				ptr = (void*)GetMemPtr(sa, sz > 8 ? 8 : sz);
 			}
 		}
@@ -1111,14 +1134,14 @@ private:
 		// make sure the memory handlers are set
 		verify(ReadMem8 != nullptr);
 
-		MemHandlerStart = getCurr();
+		MemHandlerStart = (const u8 *)CC_RW2RX(getCurr());
 		for (int type = 0; type < MemType::Count; type++)
 		{
 			for (int size = 0; size < MemSize::Count; size++)
 			{
 				for (int op = 0; op < MemOp::Count; op++)
 				{
-					MemHandlers[type][size][op] = getCurr();
+					MemHandlers[type][size][op] = (const u8 *)CC_RW2RX(getCurr());
 					if (type == MemType::Fast && addrspace::virtmemEnabled())
 					{
 						mov(rax, (uintptr_t)addrspace::ram_base);
@@ -1233,7 +1256,7 @@ private:
 				}
 			}
 		}
-		MemHandlerEnd = getCurr();
+		MemHandlerEnd = (const u8 *)CC_RW2RX(getCurr());
 	}
 
 	void saveXmmRegisters()
@@ -1275,7 +1298,7 @@ private:
 	{
 		if (!skip_floats)
 			saveXmmRegisters();
-		call(CC_RX2RW(function));
+		call(function);
 		if (!skip_floats)
 			restoreXmmRegisters();
 	}
@@ -1371,7 +1394,9 @@ public:
 		if (codeBuffer == nullptr)
 			// init() not called yet
 			return false;
-		u8 *retAddr = *(u8**)context.rsp - 5;
+		// Keisho: the return address is in the executable view, the patch is
+		// written through the writable one
+		u8 *retAddr = (u8 *)CC_RX2RW(*(u8**)context.rsp - 5);
 		if (retAddr < (u8*)codeBuffer->getBase() || retAddr >= (u8*)codeBuffer->getBase() + codeBuffer->getSize())
 			return false;
 		virtmem::jit_set_exec(retAddr, 16, false);
@@ -1396,7 +1421,7 @@ public:
 	{
 		unwinder.clear();
 		// Avoid generating the main loop more than once
-		if (::mainloop != nullptr && ::mainloop != codeBuffer->get())
+		if (::mainloop != nullptr && (void *)::mainloop != CC_RW2RX(codeBuffer->get()))
 			return;
 
 		void* protStart = codeBuffer->get();

@@ -51,6 +51,20 @@ static int ashmem_create_region(const char *name, size_t size)
 }
 #endif  // #ifdef __ANDROID__
 
+#ifdef __PROSPERO__
+// Keisho: a PS5 title gets executable memory only from the kernel's JIT shared
+// memory, one object mapped once read+execute and once read+write, and only
+// as root. The same call without the execute right is its plain shared
+// memory, which the address space mirrors need.
+extern "C" {
+int sceKernelJitCreateSharedMemory(const char *name, size_t length, int max_protection, int *fd);
+int sceKernelJitCreateAliasOfSharedMemory(int fd, int max_protection, int *alias_fd);
+}
+static constexpr int PS5_CPU_READ = 1;
+static constexpr int PS5_CPU_WRITE = 2;
+static constexpr int PS5_CPU_EXEC = 4;
+#endif
+
 namespace virtmem
 {
 
@@ -124,6 +138,12 @@ static int allocate_shared_filemem(unsigned size)
 	// Use Android's specific shmem stuff.
 	fd = ashmem_create_region("RAM", size);
 #else
+	#if defined(__PROSPERO__)
+		if (sceKernelJitCreateSharedMemory("flycast-ram", size, PS5_CPU_READ | PS5_CPU_WRITE, &fd) != 0)
+			fd = -1;
+		if (fd >= 0)
+			return fd;
+	#endif
 	#if !defined(__APPLE__)
 		fd = shm_open("/dcnzorz_mem", O_CREAT | O_EXCL | O_RDWR, S_IREAD | S_IWRITE);
 		shm_unlink("/dcnzorz_mem");
@@ -286,6 +306,104 @@ void release_jit_block(void *code_area, size_t size)
 	munmap(code_area, size);
 }
 
+#ifdef __PROSPERO__
+// Keisho: the generated code reaches the emulator's functions with 32-bit
+// relative calls, so the executable view has to land within 2 GB of the
+// program. code_area, a buffer inside the program, says where that is; it is
+// left alone, since a title cannot map over its own image.
+struct JitViews
+{
+	void *rw;
+	void *rx;
+};
+static JitViews jitViews[8];
+
+bool prepare_jit_block(void *code_area, size_t size, void **code_area_rw, ptrdiff_t *rx_offset)
+{
+	int execFd = -1;
+	if (sceKernelJitCreateSharedMemory("flycast-jit", size, PS5_CPU_READ | PS5_CPU_WRITE | PS5_CPU_EXEC, &execFd) != 0
+			|| execFd < 0)
+	{
+		WARN_LOG(DYNAREC, "sceKernelJitCreateSharedMemory failed: is the title running as root?");
+		return false;
+	}
+	int rwFd = -1;
+	if (sceKernelJitCreateAliasOfSharedMemory(execFd, PS5_CPU_READ | PS5_CPU_WRITE, &rwFd) != 0 || rwFd < 0)
+	{
+		close(execFd);
+		return false;
+	}
+	const uintptr_t anchor = (uintptr_t)code_area;
+	const uintptr_t reach = (uintptr_t)1 << 30;
+	const uintptr_t step = (uintptr_t)64 << 20;
+	const auto isNear = [&](void *p) {
+		const uintptr_t lo = (uintptr_t)p;
+		const uintptr_t hi = lo + size;
+		return (lo > anchor ? lo - anchor : anchor - lo) < reach
+				&& (hi > anchor ? hi - anchor : anchor - hi) < reach;
+	};
+	void *ptr_rx = MAP_FAILED;
+	for (uintptr_t k = 1; k * step < reach && ptr_rx == MAP_FAILED; k++)
+	{
+		for (int side = 0; side < 2 && ptr_rx == MAP_FAILED; side++)
+		{
+			uintptr_t hint = anchor & ~(step - 1);
+			if (side == 0)
+				hint += k * step;
+			else if (hint > k * step + size)
+				hint -= k * step + size;
+			else
+				continue;
+			void *p = mmap((void *)hint, size, PROT_READ | PROT_EXEC, MAP_SHARED, execFd, 0);
+			if (p == MAP_FAILED)
+				continue;
+			if (isNear(p))
+				ptr_rx = p;
+			else
+				munmap(p, size);
+		}
+	}
+	if (ptr_rx == MAP_FAILED)
+	{
+		WARN_LOG(DYNAREC, "No executable memory within reach of the program");
+		close(execFd);
+		close(rwFd);
+		return false;
+	}
+	void *ptr_rw = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, rwFd, 0);
+	close(execFd);
+	close(rwFd);
+	if (ptr_rw == MAP_FAILED)
+	{
+		munmap(ptr_rx, size);
+		return false;
+	}
+	for (JitViews& views : jitViews)
+		if (views.rw == nullptr)
+		{
+			views = { ptr_rw, ptr_rx };
+			break;
+		}
+	*code_area_rw = ptr_rw;
+	*rx_offset = (char*)ptr_rx - (char*)ptr_rw;
+	INFO_LOG(DYNAREC, "Info: PS5 JIT memory, rx ptr: %p, rw ptr: %p, offset: %ld", ptr_rx, ptr_rw, (long)*rx_offset);
+	return true;
+}
+
+void release_jit_block(void *code_area1, void *code_area2, size_t size)
+{
+	// The callers do not agree on which views they pass, and the executable
+	// one is not where they think: find the pair by whichever is ours.
+	for (JitViews& views : jitViews)
+		if (views.rw != nullptr && (views.rw == code_area1 || views.rw == code_area2))
+		{
+			munmap(views.rw, size);
+			munmap(views.rx, size);
+			views = {};
+			return;
+		}
+}
+#else
 // Use two addr spaces: need to remap something twice, therefore use allocate_shared_filemem()
 bool prepare_jit_block(void *code_area, size_t size, void **code_area_rw, ptrdiff_t *rx_offset)
 {
@@ -322,6 +440,7 @@ void release_jit_block(void *code_area1, void *code_area2, size_t size)
 	// keep code_area1 (RX) mapped since it's statically allocated
 	munmap(code_area2, size);
 }
+#endif // !__PROSPERO__
 
 } // namespace virtmem
 

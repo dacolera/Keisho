@@ -39,7 +39,7 @@ static ptrdiff_t rx_offset;
 class X64DSPAssembler : public Xbyak::CodeGenerator
 {
 public:
-	X64DSPAssembler(u8 *code_buffer, size_t size) : Xbyak::CodeGenerator(size, code_buffer) {}
+	X64DSPAssembler(u8 *code_buffer, size_t size) : Xbyak::CodeGenerator(size, code_buffer) { execOffset = rx_offset; }
 
 	void Compile(DSPState *DSP)
 	{
@@ -394,7 +394,7 @@ private:
 	template<class Ret, class... Params>
 	void GenCall(Ret(*function)(Params...))
 	{
-		call(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(function) - rx_offset));
+		call(function);
 	}
 
 	DSPState *DSP = nullptr;
@@ -438,7 +438,7 @@ void recTerm()
 
 void runStep()
 {
-	((void (*)())&pCodeBuffer[0])();
+	((void (*)())(&pCodeBuffer[0] + rx_offset))();
 }
 
 } // namespace aica::dsp

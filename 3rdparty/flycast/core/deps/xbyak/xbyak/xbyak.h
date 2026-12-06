@@ -1703,6 +1703,11 @@ typedef enum {
 
 class CodeGenerator : public CodeArray {
 public:
+	// Keisho: where the code will run, relative to where it is being written.
+	// Not zero when the buffer is mapped twice, writable here and executable
+	// there: the displacements to absolute addresses are then worked out
+	// from the address the code runs at.
+	ptrdiff_t execOffset = 0;
 	enum LabelType {
 		T_SHORT,
 		T_NEAR,
@@ -2159,7 +2164,7 @@ private:
 			dd(0);
 			save(size_ - 4, size_t(addr) - size_, 4, inner::Labs);
 		} else {
-			makeJmp(inner::VerifyInInt32(reinterpret_cast<const uint8_t*>(addr) - getCurr()), type, shortCode, longCode, longPref);
+			makeJmp(inner::VerifyInInt32(reinterpret_cast<const uint8_t*>(addr) - (getCurr() + execOffset)), type, shortCode, longCode, longPref);
 		}
 
 	}
@@ -2188,7 +2193,7 @@ private:
 				size_t disp = addr.getDisp();
 				if (addr.getMode() == Address::M_ripAddr) {
 					if (isAutoGrow()) XBYAK_THROW(ERR_INVALID_RIP_IN_AUTO_GROW)
-					disp -= (size_t)getCurr() + 4 + addr.immSize;
+					disp -= (size_t)getCurr() + (size_t)execOffset + 4 + addr.immSize;
 				}
 				dd(inner::VerifyInInt32(disp));
 			}

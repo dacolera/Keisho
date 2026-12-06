@@ -59,7 +59,10 @@
 #define FEAT_DSPREC DYNAREC_NONE
 #endif
 
-#ifdef __SWITCH__
+// Keisho: the PS5 has no writable and executable pages either; its JIT memory
+// is one object mapped twice. KEISHO_NO_RWX_PAGES forces the mode elsewhere,
+// to test it.
+#if defined(__SWITCH__) || defined(__PROSPERO__) || defined(KEISHO_NO_RWX_PAGES)
 #define FEAT_NO_RWX_PAGES
 #endif
 
