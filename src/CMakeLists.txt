@@ -418,6 +418,7 @@ add_library(sm2_osd STATIC
     osd/i18n.cpp
     osd/indy_board.cpp
     osd/input.cpp
+    osd/http.cpp
     osd/scraper.cpp
     osd/touch_gamepad.cpp
     osd/ui_text.cpp
@@ -494,10 +495,19 @@ target_link_libraries(sm2_osd
         sm2_sheenbidi
         sm2_warnings
 )
-# libcurl for the artwork scraper; absent -> scraper compiles to a no-op.
+# libcurl for everything that reaches the network (osd/http.cpp: artwork,
+# updates, library sync); absent -> those compile to no-ops.
 if(SM2_HAVE_CURL)
     target_link_libraries(sm2_osd PRIVATE CURL::libcurl)
     target_compile_definitions(sm2_osd PRIVATE SM2_HAVE_CURL=1)
+    if(PS5 AND SM2_PS5_TITLE)
+        # No certificate store for a title to read: the CA bundle is embedded.
+        target_sources(sm2_osd PRIVATE osd/dns.cpp)
+        set(SM2_HTTP_CA_BUNDLE "${CMAKE_SOURCE_DIR}/ps5/net/cacert.pem")
+        set_source_files_properties(osd/http.cpp PROPERTIES
+            COMPILE_DEFINITIONS "SM2_HTTP_CA_BUNDLE=\"${SM2_HTTP_CA_BUNDLE}\""
+            OBJECT_DEPENDS "${SM2_HTTP_CA_BUNDLE}")
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------

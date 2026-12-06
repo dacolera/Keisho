@@ -619,6 +619,12 @@ struct Config {
     /// Keisho offline; the picker still lists and launches every game.
     bool scrape_artwork = true;
 
+    /// The DNS server to ask before the public ones, as a dotted IPv4 address;
+    /// empty for none. Only the PS5 title resolves names itself, so it is the
+    /// only build that reads this: set it on a network that lets nothing but
+    /// its own resolver out.
+    std::string dns_server;
+
     // -- diagnostics -------------------------------------------------------
 
     bool validation = false;

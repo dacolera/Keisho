@@ -1190,6 +1190,8 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             if (!parse_bool(value, &out->scrape_artwork)) {
                 bad_value();
             }
+        } else if (key == "dns_server") {
+            out->dns_server = value;
         } else if (key == "log_level") {
             log::Level level = log::Level::Info;
             if (parse_log_level(value, &level)) {
@@ -1327,6 +1329,7 @@ bool save_config(const std::string& path, const Config& config)
         << "bezel_dir = " << config.bezel_dir << "\n"
         << "crosshair_dir = " << config.crosshair_dir << "\n"
         << "scrape_artwork = " << bool_text(config.scrape_artwork) << "\n"
+        << "dns_server = " << config.dns_server << "\n"
         << "\n[wheel]\n"
         << "wheel_steer_degrees = " << config.wheel_steer_degrees << "\n"
         << "wheel_lock_degrees = " << config.wheel_lock_degrees << "\n"

@@ -52,6 +52,7 @@
 #include "osd/outputs.h"
 #include "osd/frame_pacer.h"
 #include "osd/gui.h"
+#include "osd/http.h"
 #include "osd/i18n.h"
 #include "osd/input.h"
 #include "osd/scraper.h"
@@ -1199,6 +1200,7 @@ int main(int argc, char** argv)
     }
     options.config.artwork_dir    = from_file.artwork_dir;
     options.config.scrape_artwork = from_file.scrape_artwork;
+    options.config.dns_server = from_file.dns_server;
     if (!options.given.log_level) {
         options.config.log_level = from_file.log_level;
     }
@@ -2551,6 +2553,7 @@ int main(int argc, char** argv)
             // stop() first so a second start() (return-to-picker) never
             // move-assigns over a still-joinable worker thread.
             scraper.stop();
+            osd::http::set_dns_server(options.config.dns_server);
             scraper.start(options.config.artwork_dir, std::move(scrape_list),
                           options.config.scrape_artwork);
             gui.enable_picker(std::move(entries), backend.get(), &scraper);

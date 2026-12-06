@@ -290,10 +290,17 @@ if(NOT SM2_CORE_ONLY)  # the window, GUI and GPU side; the core-only (PS5 bench)
 # System-preferred and optional: without it the scraper's networking compiles
 # out (SM2_HAVE_CURL undefined) and the picker runs offline. Hence no vendored
 # fallback and no fatal error when absent.
-if(NOT ANDROID)
+if(PS5 AND SM2_PS5_TITLE)
+    # No libcurl on the console: the title builds its own, over mbedTLS.
+    include("${CMAKE_SOURCE_DIR}/ps5/net/PS5Net.cmake")
+    sm2_prepare_ps5_net()
+elseif(NOT ANDROID)
     find_package(CURL QUIET)
 endif()
-if(CURL_FOUND)
+if(PS5 AND SM2_PS5_TITLE)
+    set(SM2_HAVE_CURL TRUE)
+    set(SM2_CURL_ORIGIN "built from source, mbedTLS (ps5/net)")
+elseif(CURL_FOUND)
     set(SM2_HAVE_CURL TRUE)
     set(SM2_CURL_ORIGIN "system (${CURL_VERSION_STRING})")
 else()
