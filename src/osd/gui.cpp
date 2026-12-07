@@ -2144,8 +2144,21 @@ void Gui::drive_group(ui::Kit& kit, Config& config)
     kit.begin_group(tr("Game library from Google Drive"));
     kit.tip(tr("Brings the games in a folder of your Google Drive to this device. It only downloads: nothing "
                "here is deleted, and nothing in the Drive is changed."));
+#if defined(__PROSPERO__)
+    // Nothing to type with here: the folder comes with the token file, or
+    // from the settings file.
+    static_cast<void>(config);
+    if (!m_drive_sync->supported()) {
+        kit.paragraph(tr("No Drive folder was named"),
+                      tr("Run ps5/drive/authorize.py on a computer with --folder and the name of the folder, "
+                         "and send the file it writes to this device as drive.json, beside the settings file."));
+        kit.end_group();
+        return;
+    }
+    kit.info(tr("Drive folder"), nullptr, m_drive_sync->folder().c_str());
+#else
     if (kit.field(tr("Drive folder"), tr("Its name, or the link the Drive gives for it."), config.drive_folder,
-                  tr("not set"))) {
+                  m_drive_sync->folder().empty() ? tr("not set") : m_drive_sync->folder().c_str())) {
         m_drive_sync->set_folder(config.drive_folder);
     }
     if (!m_drive_sync->supported()) {
@@ -2153,6 +2166,7 @@ void Gui::drive_group(ui::Kit& kit, Config& config)
         kit.end_group();
         return;
     }
+#endif
     if (!m_drive_sync->has_token()) {
         kit.paragraph(tr("Not authorised on this device"),
                       tr("Run ps5/drive/authorize.py on a computer, sign in to the Drive there, and send the "

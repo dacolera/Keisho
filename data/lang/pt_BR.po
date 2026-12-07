@@ -3134,6 +3134,12 @@ msgstr "O nome dela, ou o link que o Drive dá para ela."
 msgid "Name the folder to turn this on."
 msgstr "Informe a pasta para ativar."
 
+msgid "No Drive folder was named"
+msgstr "Nenhuma pasta do Drive foi informada"
+
+msgid "Run ps5/drive/authorize.py on a computer with --folder and the name of the folder, and send the file it writes to this device as drive.json, beside the settings file."
+msgstr "Rode ps5/drive/authorize.py em um computador com --folder e o nome da pasta, e envie o arquivo que ele grava para este aparelho como drive.json, ao lado do arquivo de configurações."
+
 msgid "Not authorised on this device"
 msgstr "Não autorizado neste aparelho"
 
