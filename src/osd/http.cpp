@@ -284,6 +284,13 @@ size_t note_header(char* data, size_t size, size_t count, void* userdata)
     return true;
 }
 
+/// libcurl's progress callback for Options::cancel: a non-zero return aborts
+/// the transfer. It is called about once a second, connecting included.
+int stop_if_cancelled(void* user, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+{
+    return static_cast<const std::atomic<bool>*>(user)->load() ? 1 : 0;
+}
+
 struct Transfer {
     CURL*       curl    = nullptr;
     curl_slist* headers = nullptr;
@@ -309,6 +316,11 @@ struct Transfer {
         curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, note_header);
         curl_easy_setopt(curl, CURLOPT_HEADERDATA, &encoding);
         if (headers != nullptr) curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+        if (options.cancel != nullptr) {
+            curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+            curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, stop_if_cancelled);
+            curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<std::atomic<bool>*>(options.cancel));
+        }
 #if defined(SM2_HTTP_CA_BUNDLE)
         curl_blob blob;
         blob.data  = const_cast<char*>(sm2_http_ca);

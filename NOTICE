@@ -283,3 +283,29 @@ Sega, Model 1, Model 2, Virtua Fighter, Virtua Cop and Daytona USA are
 trademarks of their respective owners. Keisho is an independent work and is
 not affiliated with or endorsed by Sega. No copyrighted game data is
 distributed with this software.
+
+This modified version: ModelX, PSModelX and ModelDeckX
+------------------------------------------------------
+
+This source tree is a modified version of Keisho, as the additional terms
+above require a modified version to say. It is based on Keisho
+(https://github.com/Keisho-Emu/Keisho), starting from Keisho 0.9, and is
+distributed under other names: ModelX (Linux), PSModelX (PlayStation 5) and
+ModelDeckX (Steam Deck). It is not Keisho and is not endorsed by Keisho's
+authors.
+
+Changes made here are Copyright (c) 2026+ Dacolera and are released under the
+same terms as Keisho: the GNU General Public License, version 3 or later,
+together with the additional terms above. What is above this section is
+Keisho's own notice, kept as its authors wrote it, apart from the entries
+this version added to the list of third-party dependencies.
+
+Flycast (https://github.com/flyinghead/flycast), GPL-2.0-or-later
+-----------------------------------------------------------------
+
+The Sega Naomi, Naomi 2 and Sammy Atomiswave support of the editions and
+branches that have it is the Flycast emulator, by flyinghead and the Flycast
+contributors, itself descended from reicast and nullDC. Its source is in
+3rdparty/flycast with its authors' copyright notices and its licence
+(3rdparty/flycast/LICENSE), and it is combined with this program under the
+"or any later version" clause of that licence.
