@@ -1409,7 +1409,7 @@ int main(int argc, char** argv)
     (void)parse_log_level(options.config.log_level, &level);
     log::set_level(level);
 
-    SM2_INFO(SM2_BRAND " %s (build %s)", SM2_VERSION, osd::Updater::running_build());
+    SM2_INFO(SM2_BRAND " %s (Keisho %s)", osd::Updater::running_build(), SM2_VERSION);
 
     // Platform sockets, once (a no-op except on Windows). The process reclaims
     // them at exit, so the early-return paths below need no matching shutdown.
