@@ -479,6 +479,8 @@ struct Config {
         std::string section;  ///< Lower-cased; empty before the first section.
         std::string key;
         std::string value;
+
+        bool operator==(const UnknownSetting&) const = default;
     };
     std::vector<UnknownSetting> unknown_settings;
 
