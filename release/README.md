@@ -31,6 +31,12 @@ from that feature's branch.
 
 ## Releasing
 
+Accepting a pull request into `main`, `experimental` or `stable` releases
+that channel: `.github/workflows/release-channel.yml` runs on a self-hosted
+runner on the machine that has the PS5 toolchain and the signing key, and
+calls the script below. If that machine is off, the release waits for it.
+The same script releases by hand:
+
     release/release-ps5.sh <stable|experimental|dev> [notes]
 
 It builds the channel's branch as it is on GitHub, in a checkout of its own,
