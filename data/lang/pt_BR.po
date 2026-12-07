@@ -3292,6 +3292,9 @@ msgstr "%s, %.1f MiB"
 msgid "Model 1, 2 and 3"
 msgstr "Model 1, 2 e 3"
 
+msgid "An update is available: open System, then Updates."
+msgstr "Há uma atualização disponível: abra Sistema e depois Atualizações."
+
 #: src/osd/gui.cpp
 #, no-c-format
 msgid "Update"

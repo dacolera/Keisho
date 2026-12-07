@@ -238,7 +238,9 @@ public:
     /// Show a brief top-centred message for a couple of seconds while gameplay
     /// continues (e.g. "State saved"). Gated by config.show_notifications in
     /// draw(); calling this is harmless when they are off.
-    void notify(std::string message);
+    /// `scale` enlarges the text, for a message that has to be read from the
+    /// sofa and not just glanced at; it is reduced as needed to fit the width.
+    void notify(std::string message, float seconds = 2.0f, float scale = 1.0f);
 
     /// A game that failed to start, shown in a dialog until dismissed.
     void show_load_error(std::string game, std::string message,
@@ -535,6 +537,7 @@ private:
     // -- on-screen notification (transient top-centred toast) -------------
     std::string m_notify_text;
     float       m_notify_seconds_left = 0.0f;  ///< counts down by DeltaTime
+    float       m_notify_scale        = 1.0f;
 
     struct LoadErrorDialog {
         std::string              game;
@@ -647,6 +650,9 @@ private:
     u64                        m_drive_generation = ~u64{0};
     std::vector<char>          m_drive_pick;          ///< Parallel to m_drive_games: chosen for download.
     bool                       m_drive_choose = false;
+    /// The channel build the "update available" notice was last shown for, so
+    /// it is said once per build and not at every frame.
+    std::string                m_update_announced;
     int                        m_picker_selected = 0;
     std::optional<std::string> m_pending_launch;
     std::string                m_picker_last_launched;  ///< reselect on return
