@@ -3119,6 +3119,84 @@ msgstr ""
 msgid "Updates"
 msgstr "Atualizações"
 
+msgid "Game library from Google Drive"
+msgstr "Biblioteca de jogos do Google Drive"
+
+msgid "Brings the games in a folder of your Google Drive to this device. It only downloads: nothing here is deleted, and nothing in the Drive is changed."
+msgstr "Traz para este aparelho os jogos de uma pasta do seu Google Drive. Só baixa: nada é apagado aqui e nada é alterado no Drive."
+
+msgid "Drive folder"
+msgstr "Pasta do Drive"
+
+msgid "Its name, or the link the Drive gives for it."
+msgstr "O nome dela, ou o link que o Drive dá para ela."
+
+msgid "Name the folder to turn this on."
+msgstr "Informe a pasta para ativar."
+
+msgid "Not authorised on this device"
+msgstr "Não autorizado neste aparelho"
+
+msgid "Run ps5/drive/authorize.py on a computer, sign in to the Drive there, and send the file it writes to this device as drive.json, beside the settings file."
+msgstr "Rode ps5/drive/authorize.py num computador, entre no Drive por lá e envie o arquivo gerado para este aparelho como drive.json, ao lado do arquivo de configurações."
+
+msgid "In the Drive"
+msgstr "No Drive"
+
+msgid "%zu games, %.1f GiB"
+msgstr "%zu jogos, %.1f GiB"
+
+msgid "Not on this device"
+msgstr "Faltam neste aparelho"
+
+msgid "The folder was not read yet."
+msgstr "A pasta ainda não foi lida."
+
+msgid "Reading the Drive folder..."
+msgstr "Lendo a pasta do Drive..."
+
+msgid "Every game in the Drive is on this device."
+msgstr "Todos os jogos do Drive estão neste aparelho."
+
+msgid "Downloading %s (%zu of %zu done): %.1f of %.1f MiB."
+msgstr "Baixando %s (%zu de %zu prontos): %.1f de %.1f MiB."
+
+msgid "Downloaded %zu of %zu games."
+msgstr "Baixados %zu de %zu jogos."
+
+msgid "A file stopped halfway is picked up from there next time."
+msgstr "Um arquivo interrompido no meio continua de onde parou na próxima vez."
+
+msgid "Library"
+msgstr "Biblioteca"
+
+msgid "Read the folder"
+msgstr "Ler a pasta"
+
+msgid "Download all missing"
+msgstr "Baixar todos os que faltam"
+
+msgid "Download chosen"
+msgstr "Baixar os escolhidos"
+
+msgid "Read again"
+msgstr "Ler de novo"
+
+msgid "Chosen: %zu games, %.1f GiB."
+msgstr "Escolhidos: %zu jogos, %.1f GiB."
+
+msgid "Choose games"
+msgstr "Escolher jogos"
+
+msgid "Pick which of the missing games to download."
+msgstr "Marque quais dos jogos que faltam serão baixados."
+
+msgid "%s, %.1f MiB"
+msgstr "%s, %.1f MiB"
+
+msgid "Model 1, 2 and 3"
+msgstr "Model 1, 2 e 3"
+
 #: src/osd/gui.cpp
 #, no-c-format
 msgid "Stable"
