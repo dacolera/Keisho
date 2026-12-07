@@ -18,6 +18,7 @@
 
 #include "core/types.h"
 
+#include <atomic>
 #include <functional>
 #include <string>
 #include <vector>
@@ -34,6 +35,10 @@ struct Options {
     std::vector<std::string> headers;       ///< "Name: value", sent as is.
     long connect_timeout_seconds = 8;
     long timeout_seconds         = 15;      ///< Whole transfer; 0 = no limit.
+    /// When given, a get or a post gives up soon after this becomes true, so
+    /// whoever waits for the calling thread (closing the program, say) is not
+    /// kept until a slow server times out. A download has its Progress for that.
+    const std::atomic<bool>* cancel = nullptr;
 };
 
 struct Result {
