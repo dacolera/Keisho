@@ -1210,6 +1210,10 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             if (!value.empty() && value != Config::kFormerUpdateUrl) out->update_url = value;
         } else if (key == "update_install_dir") {
             out->update_install_dir = value;
+        } else if (key == "drive_folder") {
+            out->drive_folder = value;
+        } else if (key == "drive_token_file") {
+            out->drive_token_file = value;
         } else if (key == "log_level") {
             log::Level level = log::Level::Info;
             if (parse_log_level(value, &level)) {
@@ -1435,6 +1439,9 @@ bool save_config(const std::string& path, const Config& config)
         << "update_check = " << bool_text(config.update_check) << "\n"
         << "update_url = " << config.update_url << "\n"
         << "update_install_dir = " << config.update_install_dir << "\n"
+        << "\n[library]\n"
+        << "drive_folder = " << config.drive_folder << "\n"
+        << "drive_token_file = " << config.drive_token_file << "\n"
         << "\n[wheel]\n"
         << "wheel_steer_degrees = " << config.wheel_steer_degrees << "\n"
         << "wheel_lock_degrees = " << config.wheel_lock_degrees << "\n"

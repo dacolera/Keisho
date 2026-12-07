@@ -5,6 +5,7 @@
 #include "core/json.h"
 #include "core/log.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <deque>
@@ -298,6 +299,264 @@ bool Drive::fetch(const Entry& entry, std::string* error, const http::Progress& 
         return false;
     }
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// DriveSync
+// ---------------------------------------------------------------------------
+
+namespace {
+
+[[nodiscard]] std::string lower_extension(const std::string& name)
+{
+    const auto dot = name.rfind('.');
+    if (dot == std::string::npos) return {};
+    std::string ext = name.substr(dot);
+    for (char& c : ext) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return ext;
+}
+
+/// Places `entry` in a game, or says it is not part of one.
+[[nodiscard]] bool game_of(const Drive::Entry& entry, std::string* system, std::string* name)
+{
+    std::vector<std::string> parts;
+    std::stringstream        path(entry.path);
+    for (std::string part; std::getline(path, part, '/');) parts.push_back(part);
+    if (parts.empty() || parts.size() > 3) return false;
+
+    const std::string ext     = lower_extension(parts.back());
+    const bool        archive = ext == ".zip" || ext == ".7z";
+    const bool        disc    = ext == ".chd";
+    const auto        stem    = [&] { return parts.back().substr(0, parts.back().size() - ext.size()); };
+    if (parts.size() == 1 && archive) {  // daytona.zip
+        system->clear();
+        *name = stem();
+        return true;
+    }
+    if (parts.size() == 2 && archive) {  // naomi/ggxx.zip
+        *system = parts[0];
+        *name   = stem();
+        return true;
+    }
+    if (parts.size() == 2 && disc) {  // ggxx/disc.chd, beside archives in the root
+        system->clear();
+        *name = parts[0];
+        return true;
+    }
+    if (parts.size() == 3 && disc) {  // naomi/ggxx/disc.chd
+        *system = parts[0];
+        *name   = parts[1];
+        return true;
+    }
+    return false;
+}
+
+[[nodiscard]] std::vector<DriveSync::Game> as_games(const std::vector<Drive::Entry>& entries)
+{
+    std::vector<DriveSync::Game> games;
+    for (const Drive::Entry& entry : entries) {
+        std::string system;
+        std::string name;
+        if (!game_of(entry, &system, &name)) continue;
+        auto game = std::find_if(games.begin(), games.end(),
+                                 [&](const DriveSync::Game& g) { return g.system == system && g.name == name; });
+        if (game == games.end()) {
+            games.push_back({system, name, 0, 0, {}});
+            game = games.end() - 1;
+        }
+        game->size += entry.size;
+        if (entry.state != Drive::Entry::State::Present) game->missing += entry.size;
+        game->files.push_back(entry);
+    }
+    std::sort(games.begin(), games.end(), [](const DriveSync::Game& a, const DriveSync::Game& b) {
+        return a.system != b.system ? a.system < b.system : a.name < b.name;
+    });
+    return games;
+}
+
+}  // namespace
+
+DriveSync::~DriveSync()
+{
+    stop();
+}
+
+void DriveSync::configure(std::string token_file, std::string folder, std::string local_root)
+{
+    stop();
+    m_token_file = token_file;
+    m_local_root = local_root;
+    m_folder     = folder;
+    m_configured = !folder.empty() && !local_root.empty();
+    m_drive.configure(std::move(token_file), std::move(folder), std::move(local_root));
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_games.clear();
+    m_status = {};
+}
+
+void DriveSync::set_folder(const std::string& folder)
+{
+    if (folder != m_folder) configure(m_token_file, folder, m_local_root);
+}
+
+bool DriveSync::supported() const
+{
+    return m_configured && http::available();
+}
+
+bool DriveSync::has_token() const
+{
+    return m_drive.has_token();
+}
+
+void DriveSync::join()
+{
+    if (m_worker.joinable()) m_worker.join();
+}
+
+void DriveSync::stop()
+{
+    m_stop.store(true);
+    join();
+    m_stop.store(false);
+}
+
+DriveSync::Status DriveSync::status() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_status;
+}
+
+std::vector<DriveSync::Game> DriveSync::games() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_games;
+}
+
+bool DriveSync::take_library_changed()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return std::exchange(m_library_changed, false);
+}
+
+void DriveSync::refresh()
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_status.phase == Phase::Listing || m_status.phase == Phase::Downloading) return;
+        m_status.phase = Phase::Listing;
+        m_status.error.clear();
+    }
+    join();
+    m_worker = std::thread(&DriveSync::run_list, this);
+}
+
+void DriveSync::run_list()
+{
+    std::vector<Drive::Entry> entries;
+    std::string               error;
+    const bool                ok = m_drive.list(&entries, &error, &m_stop);
+    std::vector<Game>         games = ok ? as_games(entries) : std::vector<Game>{};
+
+    std::lock_guard<std::mutex> lock(m_mutex);
+    ++m_status.generation;
+    if (!ok) {
+        m_status.phase = m_stop.load() ? Phase::Idle : Phase::Failed;
+        m_status.error = m_stop.load() ? std::string() : error;
+        if (!m_stop.load()) SM2_WARN("drive: %s", error.c_str());
+        return;
+    }
+    u64 missing = 0;
+    for (const Game& game : games) missing += game.missing;
+    SM2_INFO("drive: '%s' has %zu game(s) in %zu file(s); %.1f MiB are not here", m_folder.c_str(), games.size(),
+             entries.size(), static_cast<double>(missing) / (1024.0 * 1024.0));
+    m_games        = std::move(games);
+    m_status.phase = Phase::Listed;
+}
+
+void DriveSync::download(std::vector<usize> picks)
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        if (m_status.phase == Phase::Listing || m_status.phase == Phase::Downloading || picks.empty()) return;
+        m_status.phase       = Phase::Downloading;
+        m_status.error.clear();
+        m_status.current.clear();
+        m_status.games_done  = 0;
+        m_status.games_total = picks.size();
+        m_status.bytes_done  = 0;
+        m_status.bytes_total = 0;
+        for (const usize pick : picks) {
+            if (pick < m_games.size()) m_status.bytes_total += m_games[pick].missing;
+        }
+    }
+    join();
+    m_worker = std::thread(&DriveSync::run_download, this, std::move(picks));
+}
+
+void DriveSync::run_download(std::vector<usize> picks)
+{
+    u64         finished = 0;  // bytes of the files already brought
+    std::string failure;
+    bool        brought = false;
+    for (const usize pick : picks) {
+        Game game;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (pick >= m_games.size()) continue;
+            game             = m_games[pick];
+            m_status.current = game.name;
+        }
+        for (usize f = 0; f < game.files.size() && failure.empty() && !m_stop.load(); ++f) {
+            Drive::Entry& file = game.files[f];
+            if (file.state == Drive::Entry::State::Present) continue;
+            std::string error;
+            const bool  ok = m_drive.fetch(file, &error, [&](u64 done, u64) {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_status.bytes_done = finished + done;
+                return !m_stop.load();
+            });
+            if (!ok) {
+                if (!m_stop.load()) failure = error;
+                break;
+            }
+            finished  += file.size;
+            file.state = Drive::Entry::State::Present;
+            brought    = true;
+        }
+        {
+            // What arrived stays counted, whether or not the game is whole.
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (pick < m_games.size()) {
+                Game& kept   = m_games[pick];
+                kept.files   = game.files;
+                kept.missing = 0;
+                for (const Drive::Entry& file : kept.files) {
+                    if (file.state != Drive::Entry::State::Present) kept.missing += file.size;
+                }
+                if (kept.missing == 0) ++m_status.games_done;
+            }
+            m_status.bytes_done = finished;
+            ++m_status.generation;
+        }
+        if (!failure.empty() || m_stop.load()) break;
+    }
+
+    std::lock_guard<std::mutex> lock(m_mutex);
+    ++m_status.generation;
+    m_status.current.clear();
+    m_library_changed = m_library_changed || brought;
+    if (!failure.empty()) {
+        SM2_WARN("drive: %s", failure.c_str());
+        m_status.phase = Phase::Failed;
+        m_status.error = failure;
+    } else {
+        SM2_INFO("drive: %zu of %zu game(s) brought, %.1f MiB", m_status.games_done, m_status.games_total,
+                 static_cast<double>(finished) / (1024.0 * 1024.0));
+        m_status.phase = m_stop.load() ? Phase::Listed : Phase::Done;
+    }
 }
 
 }  // namespace sm2::osd

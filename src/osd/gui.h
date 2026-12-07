@@ -18,6 +18,7 @@
 
 #include "core/config.h"
 #include "core/types.h"
+#include "osd/drive.h"
 #include "osd/ui/kit.h"
 #include "osd/audio.h"
 #include "render/backend.h"
@@ -324,6 +325,9 @@ public:
     /// The updater the System page shows and drives; null (the default) or one
     /// that is not supported() leaves the page without an Updates group.
     void set_updater(Updater* updater) { m_updater = updater; }
+    /// The library sync the System page shows and drives; null (the default)
+    /// hides it.
+    void set_drive_sync(DriveSync* sync) { m_drive_sync = sync; }
 
     /// Turn the picker off (a game launched); entries are kept for re-showing.
     void hide_picker();
@@ -374,6 +378,7 @@ private:
     void page_paths(ui::Kit& kit, Config& config);
     void page_states(ui::Kit& kit, const Config& config);
     void page_system(ui::Kit& kit, Config& config);
+    void drive_group(ui::Kit& kit, Config& config);
     void page_about(ui::Kit& kit);
     void page_gamepad(ui::Kit& kit, Config& config, class Input* input);
     void page_wheel(ui::Kit& kit, Config& config, class Input* input);
@@ -637,6 +642,11 @@ private:
     render::Backend*           m_picker_backend = nullptr;
     Scraper*                   m_picker_scraper = nullptr;
     Updater*                   m_updater = nullptr;
+    DriveSync*                 m_drive_sync = nullptr;
+    std::vector<DriveSync::Game> m_drive_games;       ///< The sync's games, as last listed.
+    u64                        m_drive_generation = ~u64{0};
+    std::vector<char>          m_drive_pick;          ///< Parallel to m_drive_games: chosen for download.
+    bool                       m_drive_choose = false;
     int                        m_picker_selected = 0;
     std::optional<std::string> m_pending_launch;
     std::string                m_picker_last_launched;  ///< reselect on return

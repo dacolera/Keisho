@@ -57,6 +57,7 @@
 #include "osd/input.h"
 #include "osd/scraper.h"
 #include "osd/touch_gamepad.h"
+#include "osd/drive.h"
 #include "osd/updater.h"
 #include "osd/window.h"
 #include "render/backend.h"
@@ -1206,6 +1207,8 @@ int main(int argc, char** argv)
     options.config.update_check       = from_file.update_check;
     options.config.update_url         = from_file.update_url;
     options.config.update_install_dir = from_file.update_install_dir;
+    options.config.drive_folder       = from_file.drive_folder;
+    options.config.drive_token_file   = from_file.drive_token_file;
     if (!options.given.log_level) {
         options.config.log_level = from_file.log_level;
     }
@@ -2347,6 +2350,18 @@ int main(int argc, char** argv)
             if (updater.supported() && options.config.update_check) updater.check();
         }
 #endif
+
+        // The library sync from a Google Drive, where one was named. It lists
+        // only when asked to, from the System page.
+        osd::DriveSync drive_sync;
+        {
+            const std::string token = !options.config.drive_token_file.empty()
+                                          ? options.config.drive_token_file
+                                          : (std::filesystem::path(config_dir.empty() ? "." : config_dir) / "drive.json")
+                                                .string();
+            drive_sync.configure(token, options.config.drive_folder, options.config.model2_rom_dir);
+            gui.set_drive_sync(&drive_sync);
+        }
 
         // Build the picker's entry list from the launchable sets and turn it on.
         // Used at startup and when Esc unloads a game to return here.
