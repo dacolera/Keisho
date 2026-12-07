@@ -1,12 +1,14 @@
 name: Build
 
-# Builds Keisho on every push/PR to main (catches build breaks early) and
-# packages release artifacts on every run: a Linux x86_64 AppImage + tarball,
-# a Linux aarch64 AppImage + tarball, a macOS dmg, a Windows zip, and an Android
-# arm64-v8a APK. Pushing a `v*` tag publishes those artifacts to a proper
-# GitHub Release. A plain push to main (no tag) instead updates a single rolling
-# "dev" pre-release in place, so there is always exactly one downloadable link
-# to the latest main build.
+# Builds the Linux version on every push/PR to main (catches build breaks
+# early) and packages its artifacts on every run: an AppImage and a tarball
+# for x86_64 and for aarch64. Pushing a `v*` tag publishes those artifacts to
+# that tag's GitHub Release.
+#
+# This fork targets Linux, the PS5 and the Steam Deck. The macOS, Windows and
+# Android builds of the project it is based on are not built here, nor is its
+# rolling "dev" pre-release: the update channels (release-channel.yml) take
+# that place. The PS5 title is built by release-channel.yml.
 on:
   push:
     branches: [ main ]
@@ -203,215 +205,12 @@ jobs:
           path: out/keisho-${{ env.VERSION }}-linux-aarch64.tar.gz
 
   # ---------------------------------------------------------------------
-  # macOS (Apple Silicon) — Vulkan backend via MoltenVK, packaged as a dmg.
-  # ---------------------------------------------------------------------
-  macos:
-    name: macOS (dmg)
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Install dependencies
-        run: |
-          brew install cmake ninja pkg-config ccache \
-            shaderc sdl3 pugixml curl \
-            vulkan-headers vulkan-loader molten-vk dylibbundler
-
-      - name: Cache ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: macos-arm64
-
-      - name: Configure
-        run: |
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DSM2_BUILD_VULKAN=ON \
-            -DSM2_LTO=ON
-
-      - name: Build
-        run: cmake --build build
-
-      - name: Install app bundle
-        run: |
-          cmake --install build --prefix install
-          cmake/macos-bundle.sh install/Keisho.app
-
-      - name: Check the bundle is self-contained
-        run: |
-          otool -L install/Keisho.app/Contents/MacOS/Keisho
-          if otool -L install/Keisho.app/Contents/MacOS/Keisho install/Keisho.app/Contents/Frameworks/*.dylib \
-               | grep -E '/opt/homebrew|/usr/local/(opt|Cellar|lib)'; then
-            echo "the app still links against Homebrew" >&2
-            exit 1
-          fi
-          VK_LOADER_DEBUG=driver install/Keisho.app/Contents/MacOS/Keisho --list-gpus \
-            || echo "no usable GPU on the runner"
-
-      - name: Build dmg
-        run: |
-          mkdir -p dmg-root
-          cp -R install/Keisho.app dmg-root/
-          ln -s /Applications dmg-root/Applications
-          hdiutil create -volname "Keisho" -srcfolder dmg-root \
-            -ov -format UDZO keisho-macos.dmg
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: keisho-macos-dmg
-          path: keisho-macos.dmg
-
-  # ---------------------------------------------------------------------
-  # Windows x86_64 (MSVC) — software + OpenGL 4.3 + Vulkan, packaged as a zip.
-  # SDL3 is static from the vendored submodule, so the zip is a self-contained
-  # folder (exe + games.xml). No ROMs on the runner, so the runtime check is a
-  # headless smoke test, not an in-game render.
-  # ---------------------------------------------------------------------
-  windows-x86_64:
-    name: Windows x86_64 (zip)
-    runs-on: windows-latest
-    env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      # Put cl.exe / the MSVC environment on PATH so Ninja drives MSVC.
-      - name: Set up MSVC environment
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
-      # Provides VULKAN_SDK and glslc (needed by every build to lint shaders).
-      - name: Install Vulkan SDK
-        uses: jakoch/install-vulkan-sdk-action@v1
-        with:
-          install_runtime: true
-          cache: true
-
-      # libcurl for the artwork scraper, static so the exe stays self-contained.
-      # The -md triplet keeps the dynamic CRT (/MD), matching the project's
-      # default runtime; plain x64-windows-static would use /MT and mismatch.
-      - name: Install libcurl (vcpkg)
-        run: vcpkg install curl:x64-windows-static-md
-
-      - name: Cache ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: windows-x86_64
-          variant: sccache
-
-      - name: Configure
-        run: |
-          cmake -S . -B build -G Ninja `
-            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} `
-            -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl `
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache `
-            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
-            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md `
-            -DSM2_BUILD_VULKAN=ON `
-            -DSM2_LTO=ON
-
-      - name: Build
-        run: cmake --build build
-
-      - name: Install
-        run: cmake --install build --prefix "keisho-${{ env.VERSION }}-windows-x86_64"
-
-      # The binary must start, print usage and load the game database.
-      - name: Smoke test
-        run: |
-          $exe = "keisho-${{ env.VERSION }}-windows-x86_64\keisho.exe"
-          & $exe --help | Out-Host
-          if ($LASTEXITCODE -ne 0) { throw "keisho --help exited $LASTEXITCODE" }
-          & $exe --list-games | Out-Host
-          if ($LASTEXITCODE -ne 0) { throw "keisho --list-games exited $LASTEXITCODE" }
-
-      - name: Build zip
-        run: |
-          New-Item -ItemType Directory -Force -Path out | Out-Null
-          Compress-Archive -Path "keisho-${{ env.VERSION }}-windows-x86_64" `
-            -DestinationPath "out\keisho-${{ env.VERSION }}-windows-x86_64.zip"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: keisho-windows-x86_64-zip
-          path: out/keisho-${{ env.VERSION }}-windows-x86_64.zip
-
-  # ---------------------------------------------------------------------
-  # Android (arm64-v8a)
-  # ---------------------------------------------------------------------
-  android:
-    name: Android arm64-v8a (apk)
-    runs-on: ubuntu-24.04
-    env:
-      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        run: rm -f 3rdparty/SDL/android-project/gradle/wrapper/gradle-wrapper.jar
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - run: git -C 3rdparty/SDL checkout -- android-project/gradle/wrapper/gradle-wrapper.jar
-
-      - name: Install Android NDK and CMake
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n1)"
-          fi
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;29.0.14206865" \
-            "cmake;3.31.6"
-          printf 'sdk.dir=%s\n' "$SDK_ROOT" > android/local.properties
-
-      - name: Build APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --console=plain
-
-      - name: Verify 16 KB alignment and package APK
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          "$SDK_ROOT/build-tools/35.0.0/zipalign" -c -P 16 4 \
-            android/app/build/outputs/apk/release/app-release.apk
-          mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk \
-             "out/keisho-${VERSION}-android-arm64.apk"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: keisho-android-arm64-apk
-          path: out/keisho-${{ env.VERSION }}-android-arm64.apk
-
-  # ---------------------------------------------------------------------
   # Tag push only: gather the artifacts above onto a GitHub Release.
   # ---------------------------------------------------------------------
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ linux-x86_64, linux-aarch64, macos, windows-x86_64, android ]
+    needs: [ linux-x86_64, linux-aarch64 ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -429,72 +228,3 @@ jobs:
             artifacts/keisho-linux-x86_64-tarball/*
             artifacts/keisho-linux-aarch64-appimage/*
             artifacts/keisho-linux-aarch64-tarball/*
-            artifacts/keisho-macos-dmg/*
-            artifacts/keisho-windows-x86_64-zip/*
-            artifacts/keisho-android-arm64-apk/*
-
-  # ---------------------------------------------------------------------
-  # Plain push to main (no tag): roll a single "dev" pre-release forward to
-  # this commit instead of piling up a permanent release per push.
-  # ---------------------------------------------------------------------
-  dev-release:
-    name: Publish rolling dev pre-release
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [ linux-x86_64, linux-aarch64, macos, windows-x86_64, android ]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      # Force the `dev` tag onto this commit so the release it backs always
-      # points at the latest main build, rather than creating a new tag.
-      - name: Move dev tag to HEAD
-        run: |
-          git tag -f dev
-          git push origin dev --force
-
-      # Name this build after an existing tag on this exact commit (e.g. a
-      # v* tag pushed at the same time), falling back to the short SHA.
-      - name: Label this build
-        id: label
-        run: |
-          point_tag=$(git tag --points-at HEAD | grep -vx dev | head -n1 || true)
-          echo "label=${point_tag:-${GITHUB_SHA:0:8}}" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
-      # The dev release is one rolling slot: fixed asset filenames mean each
-      # new build replaces the last one instead of accumulating. The other
-      # three artifacts are already stably named; only the tarballs embed
-      # VERSION (the commit SHA here), so those two need renaming.
-      - name: Normalize asset filenames
-        run: |
-          mv artifacts/keisho-linux-x86_64-tarball/*.tar.gz \
-             artifacts/keisho-linux-x86_64-tarball/keisho-linux-x86_64.tar.gz
-          mv artifacts/keisho-linux-aarch64-tarball/*.tar.gz \
-             artifacts/keisho-linux-aarch64-tarball/keisho-linux-aarch64.tar.gz
-          mv artifacts/keisho-windows-x86_64-zip/*.zip \
-             artifacts/keisho-windows-x86_64-zip/keisho-windows-x86_64.zip
-          mv artifacts/keisho-android-arm64-apk/*.apk \
-             artifacts/keisho-android-arm64-apk/keisho-android-arm64.apk
-
-      - name: Publish dev pre-release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: dev
-          name: "Dev build (${{ steps.label.outputs.label }})"
-          body: "Automated rolling build of the latest main branch (commit ${{ github.sha }})."
-          prerelease: true
-          files: |
-            artifacts/keisho-linux-x86_64-appimage/*
-            artifacts/keisho-linux-x86_64-tarball/*
-            artifacts/keisho-linux-aarch64-appimage/*
-            artifacts/keisho-linux-aarch64-tarball/*
-            artifacts/keisho-macos-dmg/*
-            artifacts/keisho-windows-x86_64-zip/*
-            artifacts/keisho-android-arm64-apk/*
