@@ -655,6 +655,15 @@ struct Config {
     /// (on the PS5, /data/homebrew/PPSA99640). Empty means look for it.
     std::string update_install_dir;
 
+    // -- library sync ------------------------------------------------------
+    /// The Google Drive folder the game library is synced from: its name, its
+    /// id or the link the Drive gives for it. Empty turns the sync off. Never
+    /// has a default: whose Drive it is, is for whoever installs to say.
+    std::string drive_folder;
+    /// The token file ps5/drive/authorize.py wrote. Empty means drive.json
+    /// beside the settings file.
+    std::string drive_token_file;
+
     // -- diagnostics -------------------------------------------------------
 
     bool validation = false;

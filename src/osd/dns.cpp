@@ -18,6 +18,7 @@
 
 #include "core/log.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cstring>
@@ -253,14 +254,46 @@ std::vector<u32> resolve(const std::string& host)
     if (!user_server.empty()) ask_server(user_server);
     if (!answered) {
         addresses = ask_system(host);
-        answered  = !addresses.empty();
-        if (answered) SM2_DEBUG("dns: %s: resolved by the system", host.c_str());
+        // A filtering server answers a name it blocks with nowhere (0.0.0.0)
+        // or with this machine (127.x): no answer, as far as connecting goes.
+        std::erase_if(addresses, [](u32 address) {
+            const u32 host_order = ntohl(address);
+            return host_order == 0 || (host_order >> 24) == 127;
+        });
+        const bool system_answered = !addresses.empty();
+        if (!system_answered) SM2_DEBUG("dns: %s: nothing usable from the system", host.c_str());
+        if (system_answered) {
+            answered = true;
+            SM2_DEBUG("dns: %s: resolved by the system", host.c_str());
+            // The system's resolver gives one address, and the network's
+            // server may give one that leads nowhere (a filtering server
+            // does). A public server's answers go after it, for the
+            // connection to move on to when the first address fails.
+            bool                   seconded = false;
+            const std::vector<u32> more     = ask(kPublicServers[0], host, &seconded);
+            for (const u32 address : more) {
+                if (addresses.size() < kMaxAddresses
+                    && std::find(addresses.begin(), addresses.end(), address) == addresses.end()) {
+                    addresses.push_back(address);
+                }
+            }
+        }
     }
     for (const char* server : kPublicServers) {
         if (answered) break;
         ask_server(server);
     }
     if (!addresses.empty()) {
+        std::string listed;
+        for (const u32 address : addresses) {
+            char    text[INET_ADDRSTRLEN] = "";
+            in_addr in{};
+            in.s_addr = address;
+            inet_ntop(AF_INET, &in, text, sizeof(text));
+            listed += listed.empty() ? "" : ", ";
+            listed += text;
+        }
+        SM2_INFO("dns: %s is at %s", host.c_str(), listed.c_str());
         const std::lock_guard<std::mutex> lock(g_mutex);
         g_cache[host] = {addresses, std::chrono::steady_clock::now() + kCacheLifetime};
     }
