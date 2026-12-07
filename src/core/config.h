@@ -472,6 +472,18 @@ struct Config {
     /// [family] sections at the end of the ini.
     std::map<std::string, PadLayout> pad_layouts;
 
+    /// A setting read from the file that this version does not know: from a
+    /// later version, or from another update channel. Kept so that saving
+    /// writes it back where it was (see save_config).
+    struct UnknownSetting {
+        std::string section;  ///< Lower-cased; empty before the first section.
+        std::string key;
+        std::string value;
+
+        bool operator==(const UnknownSetting&) const = default;
+    };
+    std::vector<UnknownSetting> unknown_settings;
+
     /// The layout to apply to `family` now.
     [[nodiscard]] const PadLayout& pad_layout_for(const std::string& family) const
     {
