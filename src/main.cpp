@@ -1145,6 +1145,9 @@ int main(int argc, char** argv)
     Config                   from_file = defaults;
     std::vector<std::string> problems;
     const bool               readable = load_config(config_path, &from_file, &problems);
+    // Keys this build does not know ride along, so saving does not drop what
+    // another channel's build wrote.
+    options.config.unknown_settings = from_file.unknown_settings;
 
     if (!options.given.vsync) {
         options.config.vsync = from_file.vsync;
