@@ -28,6 +28,7 @@
 
 #include "osd/i18n.h"
 #include "osd/ui/theme.h"
+#include "osd/updater.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>  // ImGui::ShadeVertsLinearColorGradientKeepAlpha
@@ -217,8 +218,14 @@ void Gui::draw_launch_sequence(Config& config)
 
     // The corners: the version, and the credit.
     {
-        char version[64];
-        std::snprintf(version, sizeof version, "v%s", SM2_VERSION);
+        // Where it updates itself: the channel it follows and the build it is,
+        // which names the product's release. The engine's version is not shown.
+        char version[128];
+        if (m_updater != nullptr && m_updater->supported()) {
+            std::snprintf(version, sizeof version, "%s  /  %s", m_updater->channel().c_str(), Updater::running_build());
+        } else {
+            std::snprintf(version, sizeof version, "v%s", SM2_VERSION);
+        }
         list->AddText(font, 13.0f * u, ImVec2(o.x + 64.0f * u, o.y + sz.y - 52.0f * u), ui::with_alpha(kInkFaint, alpha), version);
         const char* credit = SM2_BRAND " (c) 2026+ Dacolera, powered by Keisho (GPL-3.0)";
         const ImVec2 csz = font->CalcTextSizeA(13.0f * u, FLT_MAX, 0.0f, credit);
