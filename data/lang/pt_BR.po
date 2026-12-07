@@ -3214,6 +3214,9 @@ msgstr "Baixando: %.1f de %.1f MiB."
 msgid "Installed. Close Keisho and open it again to finish."
 msgstr "Instalada. Feche o Keisho e abra de novo para concluir."
 
+msgid "Modified version of"
+msgstr "Versão modificada de"
+
 #: src/osd/gui.cpp
 #, no-c-format
 msgid "Update"

@@ -16,6 +16,7 @@
 //
 #include "osd/http.h"
 
+#include "core/brand.h"
 #include "core/log.h"
 
 #include <atomic>
@@ -175,7 +176,7 @@ void set_dns_server(const std::string& address)
 #if defined(SM2_HAVE_CURL)
 namespace {
 
-constexpr const char* kUserAgent = "Keisho/1.0 (Sega arcade emulator)";
+constexpr const char* kUserAgent = SM2_BRAND "/1.0 (Sega arcade emulator)";
 // A download has no overall limit, but one that moves under 1 KB/s for this
 // long is given up on (and resumed by the next attempt).
 constexpr long kStallSeconds = 30;

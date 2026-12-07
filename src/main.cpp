@@ -2340,7 +2340,7 @@ int main(int argc, char** argv)
                                        ? osd::ps5_title_dir()
                                        : options.config.update_install_dir;
             if (settings.install_dir.empty()) {
-                SM2_WARN("updater: the folder Keisho is installed in was not found; set update_install_dir");
+                SM2_WARN("updater: the folder " SM2_BRAND " is installed in was not found; set update_install_dir");
             }
             updater.configure(std::move(settings));
             gui.set_updater(&updater);

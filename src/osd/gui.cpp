@@ -2132,6 +2132,15 @@ void Gui::page_about(ui::Kit& kit)
     kit.begin_group(SM2_BRAND);
     kit.info(tr("Version"), nullptr, SM2_VERSION);
     kit.info(tr("Copyright"), nullptr, "2025+ Daniel Martin (dmanlfc)");
+    {
+        // The engine's licence asks a modified version to say here that it is
+        // one, and what it is based on, with this link. Written out, not
+        // through tr(), which would put this build's name in the engine's place.
+        const char*  link = "github.com/Keisho-Emu/Keisho";
+        const ImVec2 at   = kit.custom(tr("Modified version of"), nullptr, ImGui::CalcTextSize(link).x, ImGui::GetFontSize());
+        ImGui::SetCursorScreenPos(at);
+        ImGui::TextLinkOpenURL(link, "https://github.com/Keisho-Emu/Keisho");
+    }
     kit.info(tr("Licence"), nullptr, tr("GPL-3.0-or-later with additional terms; see LICENSE and NOTICE."));
     kit.end_group();
 

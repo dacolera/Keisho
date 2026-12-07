@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lays out a release channel for Keisho's updater (src/osd/updater.h): the
+# Lays out a release channel for the updater (src/osd/updater.h): the
 # manifest of an installation, its signature and one asset per file, ready to
 # upload to the GitHub release tagged channel-<channel>.
 #

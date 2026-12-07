@@ -1,6 +1,6 @@
 # Releases and update channels
 
-Keisho on the PS5 updates itself from one of three channels, chosen in
+PSModelX updates itself from one of three channels, chosen in
 System > Updates. Each channel is a branch and a rolling GitHub release.
 
 | Channel      | Branch         | Release                | What it carries                                   |
@@ -51,7 +51,7 @@ A console on that channel offers the update the next time it checks.
 Updates are signed with the Ed25519 key at
 `~/.config/keisho-release/update.key`; the consoles carry its public half
 (`src/osd/update_key.inc`). The key is not in the repository and must never
-be. Keep a copy somewhere safe: without it no installed Keisho accepts
+be. Keep a copy somewhere safe: without it no installed PSModelX accepts
 another update, and the only way forward is installing a build with a new
 key by hand.
 

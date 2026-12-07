@@ -45,4 +45,25 @@ namespace sm2 {
     return text;
 }
 
+/// The engine's own name, as its texts and their translations say it.
+inline constexpr std::string_view kEngineName = "Keisho";
+
+/// `text` with the engine's name replaced by this build's name. The interface
+/// texts were written for the engine and are translated into dozens of
+/// languages under that name; replacing it when a text is shown keeps every
+/// translation while the build speaks of itself. Credits that name the engine
+/// on purpose do not go through this.
+[[nodiscard]] inline std::string with_brand(std::string text)
+{
+    constexpr std::string_view to = SM2_BRAND;
+    if (kEngineName == to) {
+        return text;
+    }
+    for (std::string::size_type at = text.find(kEngineName); at != std::string::npos;
+         at = text.find(kEngineName, at + to.size())) {
+        text.replace(at, kEngineName.size(), to);
+    }
+    return text;
+}
+
 }  // namespace sm2

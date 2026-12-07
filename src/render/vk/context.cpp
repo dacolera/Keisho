@@ -16,6 +16,7 @@
 //
 #include "render/vk/context.h"
 
+#include "core/brand.h"
 #include "core/log.h"
 #include "osd/window.h"
 
@@ -392,9 +393,9 @@ bool Context::create_instance(const ContextConfig& config)
 
     VkApplicationInfo app_info{};
     app_info.sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app_info.pApplicationName   = "Keisho";
+    app_info.pApplicationName   = SM2_BRAND;
     app_info.applicationVersion = VK_MAKE_VERSION(0, 1, 0);
-    app_info.pEngineName        = "Keisho";
+    app_info.pEngineName        = SM2_BRAND;
     app_info.engineVersion      = VK_MAKE_VERSION(0, 1, 0);
     app_info.apiVersion         = std::min(loader_version, kRequiredApiVersion);
     m_api_version               = app_info.apiVersion;

@@ -19,6 +19,7 @@
 #if defined(__PROSPERO__)
 #include "osd/ps5_platform.h"
 #endif
+#include "core/brand.h"
 #include "core/config.h"
 #include "core/log.h"
 #include "core/types.h"
@@ -951,11 +952,19 @@ const char* tr(const char* msgid)
 {
     State& s = state();
     if (s.catalog.empty()) {
-        return msgid;
+        // English as written, but for the few texts that name the engine.
+        if (std::string_view(msgid).find(kEngineName) == std::string_view::npos) {
+            return msgid;
+        }
+        auto it = s.display.find(std::string_view(msgid));
+        if (it == s.display.end()) {
+            it = s.display.emplace(msgid, with_brand(msgid)).first;
+        }
+        return it->second.c_str();
     }
     auto it = s.display.find(std::string_view(msgid));
     if (it == s.display.end()) {
-        it = s.display.emplace(msgid, shape(translate(msgid))).first;
+        it = s.display.emplace(msgid, shape(with_brand(translate(msgid)))).first;
     }
     return it->second.c_str();
 }
@@ -978,7 +987,7 @@ std::string trf(const char* fmt, ...)
     }
     va_list args;
     va_start(args, fmt);
-    std::string text = vformat(translated, args);
+    std::string text = with_brand(vformat(translated, args));
     va_end(args);
     return state().catalog.empty() ? text : shape(text);
 }
@@ -998,7 +1007,7 @@ std::string trnf(const char* singular, const char* plural, unsigned long n, ...)
     }
     va_list args;
     va_start(args, n);
-    std::string text = vformat(fmt, args);
+    std::string text = with_brand(vformat(fmt, args));
     va_end(args);
     return s.catalog.empty() ? text : shape(text);
 }
