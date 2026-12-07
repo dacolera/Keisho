@@ -707,6 +707,7 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             } else if (pad == PadKey::Unknown) {
                 problems->push_back(path + ":" + std::to_string(number)
                                     + ": unknown setting '" + key + "'");
+                out->unknown_settings.push_back({section, key, value});
             }
             continue;
         }
@@ -1177,6 +1178,7 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             if (!matched) {
                 problems->push_back(path + ":" + std::to_string(number)
                                     + ": unknown setting '" + key + "'");
+                out->unknown_settings.push_back({section, key, value});
             }
         } else if (key == "music_volume") {
             u32 percent = 0;
@@ -1242,6 +1244,7 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
             // stop this one from starting.
             problems->push_back(path + ":" + std::to_string(number)
                                 + ": unknown setting '" + key + "'");
+                out->unknown_settings.push_back({section, key, value});
         }
     }
 
@@ -1254,6 +1257,7 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
         } else if (pad == PadKey::Unknown) {
             problems->push_back(path + ":" + std::to_string(entry.line)
                                 + ": unknown setting '" + entry.key + "'");
+            out->unknown_settings.push_back({entry.family, entry.key, entry.value});
         }
     }
 
@@ -1294,6 +1298,83 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
     return true;
 }
 
+namespace {
+
+/// Puts the settings this version does not know back into the text about to be
+/// saved, each at the end of the section it was read from. A file written by
+/// a later version (or by another update channel) then survives a session of
+/// this one: without this, saving would drop what was not understood.
+[[nodiscard]] std::string with_unknown_settings(const std::string&                         text,
+                                                const std::vector<Config::UnknownSetting>& unknown)
+{
+    if (unknown.empty()) {
+        return text;
+    }
+    std::vector<std::string> lines;
+    {
+        std::istringstream in(text);
+        for (std::string line; std::getline(in, line);) {
+            lines.push_back(line);
+        }
+    }
+    const auto header_of = [](const std::string& line) -> std::string {
+        const std::string trimmed = trim(line);
+        if (trimmed.empty() || trimmed[0] != '[') {
+            return {};
+        }
+        const usize close = trimmed.find(']');
+        return lowered(trim(trimmed.substr(1, close == std::string::npos ? std::string::npos : close - 1)));
+    };
+    const auto is_setting = [](const std::string& line) {
+        const std::string trimmed = trim(line);
+        return !trimmed.empty() && trimmed[0] != '#' && trimmed[0] != ';' && trimmed[0] != '['
+               && trimmed.find('=') != std::string::npos;
+    };
+
+    for (const Config::UnknownSetting& setting : unknown) {
+        const std::string entry = setting.key + " = " + setting.value;
+        // The section's lines: from its header (or the top of the file, for a
+        // setting read before any section) to the next header.
+        usize begin = 0;
+        bool  found = setting.section.empty();
+        for (usize i = 0; i < lines.size() && !found; ++i) {
+            if (lines[i].find('[') != std::string::npos && header_of(lines[i]) == setting.section) {
+                begin = i + 1;
+                found = true;
+            }
+        }
+        if (!found) {
+            // A section this version does not write at all goes at the end.
+            lines.emplace_back();
+            lines.push_back("[" + setting.section + "]");
+            lines.push_back(entry);
+            continue;
+        }
+        usize end = begin;
+        while (end < lines.size() && header_of(lines[end]).empty()) {
+            ++end;
+        }
+        // After the section's last setting, so that the blank line and the
+        // comments leading into the next section stay with that section.
+        usize at = begin;
+        for (usize i = begin; i < end; ++i) {
+            if (is_setting(lines[i])) {
+                at = i + 1;
+            }
+        }
+        lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(at), entry);
+    }
+
+    std::string result;
+    for (const std::string& line : lines) {
+        result += line;
+        result += '\n';
+    }
+    return result;
+}
+
+}  // namespace
+
 bool save_config(const std::string& path, const Config& config)
 {
     const std::filesystem::path file(path);
@@ -1302,10 +1383,13 @@ bool save_config(const std::string& path, const Config& config)
         std::filesystem::create_directories(file.parent_path(), error);
     }
 
-    std::ofstream out(path, std::ios::trunc);
-    if (!out) {
+    std::ofstream file_out(path, std::ios::trunc);
+    if (!file_out) {
         return false;
     }
+    // Written to memory first: the settings this version does not know are
+    // put back into their sections before anything reaches the file.
+    std::ostringstream out;
 
     const auto wheel_button = [&](Config::WheelRole role) {
         return config.wheel_buttons[cfg_role(role)];
@@ -1487,7 +1571,8 @@ bool save_config(const std::string& path, const Config& config)
         write_pad_layout(out, layout);
     }
 
-    return out.good();
+    file_out << with_unknown_settings(out.str(), config.unknown_settings);
+    return file_out.good();
 }
 
 namespace {
