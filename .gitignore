@@ -50,3 +50,7 @@ android/app/build/
 android/local.properties
 *.apk
 *.aab
+
+# Google Drive: the OAuth client and the token file are private, never committed.
+client_secret*.json
+drive.json
