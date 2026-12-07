@@ -3217,6 +3217,9 @@ msgstr "Instalada. Feche o Keisho e abra de novo para concluir."
 msgid "Modified version of"
 msgstr "Versão modificada de"
 
+msgid "An update is available: open System, then Updates."
+msgstr "Há uma atualização disponível: abra Sistema e depois Atualizações."
+
 #: src/osd/gui.cpp
 #, no-c-format
 msgid "Update"

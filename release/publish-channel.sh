@@ -11,8 +11,8 @@
 #   out folder      where the assets are written (emptied first)
 #
 # The signing key is read from $KEISHO_UPDATE_KEY (default
-# ~/.config/keisho-release/update.key). The version is the project's; the
-# build identifier is read out of the executable itself (the "keisho-build:"
+# ~/.config/keisho-release/update.key). The build identifier is read out
+# of the executable itself (the "keisho-build:"
 # marker the build compiles in), so the manifest always names the program it
 # ships. A build of uncommitted changes is refused unless
 # KEISHO_UPDATE_ALLOW_DIRTY=1, which is for trying a channel on one's own
@@ -42,8 +42,9 @@ case $platform in
 esac
 [[ -f $install/$executable ]] || { echo "no $executable in $install" >&2; exit 2; }
 
-version=$(sed -n 's/^ *VERSION *\([0-9.]*\).*/\1/p' "$root/CMakeLists.txt" | head -1)
 build=$(LC_ALL=C grep -a -o 'keisho-build:[0-9A-Za-z._-]*' "$install/$executable" | head -1 | cut -d: -f2)
+# The product's version is the release tag the build descends from.
+version=$(sed -E 's/^v//; s/-[0-9]+-g[0-9a-f]+(-dirty)?$//' <<< "$build")
 [[ -n $build ]] || { echo "$executable carries no build identifier" >&2; exit 2; }
 case $build in
     *-dirty | unknown)
