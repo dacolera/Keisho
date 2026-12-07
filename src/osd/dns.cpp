@@ -254,8 +254,16 @@ std::vector<u32> resolve(const std::string& host)
     if (!user_server.empty()) ask_server(user_server);
     if (!answered) {
         addresses = ask_system(host);
-        answered  = !addresses.empty();
-        if (answered) {
+        // A filtering server answers a name it blocks with nowhere (0.0.0.0)
+        // or with this machine (127.x): no answer, as far as connecting goes.
+        std::erase_if(addresses, [](u32 address) {
+            const u32 host_order = ntohl(address);
+            return host_order == 0 || (host_order >> 24) == 127;
+        });
+        const bool system_answered = !addresses.empty();
+        if (!system_answered) SM2_DEBUG("dns: %s: nothing usable from the system", host.c_str());
+        if (system_answered) {
+            answered = true;
             SM2_DEBUG("dns: %s: resolved by the system", host.c_str());
             // The system's resolver gives one address, and the network's
             // server may give one that leads nowhere (a filtering server
