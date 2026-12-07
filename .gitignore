@@ -1,3 +1,7 @@
+# Google Drive: the OAuth client and the token file are private, never committed.
+client_secret*.json
+drive.json
+
 # Build output
 build/
 build-*/
