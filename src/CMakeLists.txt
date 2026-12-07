@@ -541,6 +541,7 @@ add_library(sm2_osd STATIC
     osd/input.cpp
     osd/http.cpp
     osd/scraper.cpp
+    osd/drive.cpp
     osd/updater.cpp
     osd/touch_gamepad.cpp
     osd/ui_text.cpp

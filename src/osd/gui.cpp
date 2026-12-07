@@ -471,6 +471,12 @@ bool Gui::draw(Config& config, const std::vector<std::string>& gpu_names,
         draw_fps_overlay(measured_hz, renderer_label);
     }
 
+    // Games brought by the library sync show up without a restart: the ROM
+    // folders are read again, though not under a game that is running.
+    if (m_drive_sync != nullptr && m_current_game.empty() && m_drive_sync->take_library_changed()) {
+        m_rescan_requested = true;
+    }
+
     // An update found by the check at start is said once, in the frontend: the
     // check runs in the background and its answer is otherwise only on the
     // System page. Not over a game, where it waits for the way back.
@@ -2150,6 +2156,147 @@ void Gui::page_system(ui::Kit& kit, Config& config)
         }
         kit.end_group();
     }
+    drive_group(kit, config);
+}
+
+void Gui::drive_group(ui::Kit& kit, Config& config)
+{
+    if (m_drive_sync == nullptr) {
+        return;
+    }
+    using Phase = DriveSync::Phase;
+    constexpr double kMiB = 1024.0 * 1024.0;
+    constexpr double kGiB = 1024.0 * 1024.0 * 1024.0;
+
+    kit.begin_group(tr("Game library from Google Drive"));
+    kit.tip(tr("Brings the games in a folder of your Google Drive to this device. It only downloads: nothing "
+               "here is deleted, and nothing in the Drive is changed."));
+#if defined(__PROSPERO__)
+    // Nothing to type with here: the folder comes with the token file, or
+    // from the settings file.
+    static_cast<void>(config);
+    if (!m_drive_sync->supported()) {
+        kit.paragraph(tr("No Drive folder was named"),
+                      tr("Run ps5/drive/authorize.py on a computer with --folder and the name of the folder, "
+                         "and send the file it writes to this device as drive.json, beside the settings file."));
+        kit.end_group();
+        return;
+    }
+    kit.info(tr("Drive folder"), nullptr, m_drive_sync->folder().c_str());
+#else
+    if (kit.field(tr("Drive folder"), tr("Its name, or the link the Drive gives for it."), config.drive_folder,
+                  m_drive_sync->folder().empty() ? tr("not set") : m_drive_sync->folder().c_str())) {
+        m_drive_sync->set_folder(config.drive_folder);
+    }
+    if (!m_drive_sync->supported()) {
+        kit.status(tr("Name the folder to turn this on."), kit.palette().muted);
+        kit.end_group();
+        return;
+    }
+#endif
+    if (!m_drive_sync->has_token()) {
+        kit.paragraph(tr("Not authorised on this device"),
+                      tr("Run ps5/drive/authorize.py on a computer, sign in to the Drive there, and send the "
+                         "file it writes to this device as drive.json, beside the settings file."));
+        kit.end_group();
+        return;
+    }
+
+    const DriveSync::Status status = m_drive_sync->status();
+    if (status.generation != m_drive_generation) {
+        m_drive_generation = status.generation;
+        m_drive_games      = m_drive_sync->games();
+        m_drive_pick.assign(m_drive_games.size(), 0);
+    }
+    usize missing_games = 0;
+    usize chosen_games  = 0;
+    u64   total_bytes   = 0;
+    u64   missing_bytes = 0;
+    u64   chosen_bytes  = 0;
+    for (usize i = 0; i < m_drive_games.size(); ++i) {
+        const DriveSync::Game& game = m_drive_games[i];
+        total_bytes += game.size;
+        if (game.missing == 0) continue;
+        ++missing_games;
+        missing_bytes += game.missing;
+        if (m_drive_pick[i] != 0) {
+            ++chosen_games;
+            chosen_bytes += game.missing;
+        }
+    }
+    const bool busy   = status.phase == Phase::Listing || status.phase == Phase::Downloading;
+    const bool listed = !m_drive_games.empty();
+
+    if (listed) {
+        kit.info(tr("In the Drive"), nullptr,
+                 trf("%zu games, %.1f GiB", m_drive_games.size(), static_cast<double>(total_bytes) / kGiB).c_str());
+        kit.info(tr("Not on this device"), nullptr,
+                 trf("%zu games, %.1f GiB", missing_games, static_cast<double>(missing_bytes) / kGiB).c_str());
+    }
+    switch (status.phase) {
+    case Phase::Idle:
+        if (!listed) kit.status(tr("The folder was not read yet."), kit.palette().muted);
+        break;
+    case Phase::Listing: kit.status(tr("Reading the Drive folder..."), kit.palette().warn); break;
+    case Phase::Listed:
+        if (missing_games == 0) kit.status(tr("Every game in the Drive is on this device."), kit.palette().good);
+        break;
+    case Phase::Downloading:
+        kit.status(trf("Downloading %s (%zu of %zu done): %.1f of %.1f MiB.", status.current.c_str(), status.games_done,
+                       status.games_total, static_cast<double>(status.bytes_done) / kMiB,
+                       static_cast<double>(status.bytes_total) / kMiB)
+                       .c_str(),
+                   kit.palette().warn);
+        break;
+    case Phase::Done:
+        kit.status(trf("Downloaded %zu of %zu games.", status.games_done, status.games_total).c_str(),
+                   kit.palette().good);
+        break;
+    case Phase::Failed: kit.status(status.error.c_str(), kit.palette().bad); break;
+    }
+
+    if (busy) {
+        const std::array<const char*, 1> labels = {tr("Cancel")};
+        kit.tip(tr("A file stopped halfway is picked up from there next time."));
+        if (kit.actions(tr("Library"), nullptr, labels) == 0) m_drive_sync->stop();
+    } else if (!listed) {
+        const std::array<const char*, 1> labels = {tr("Read the folder")};
+        if (kit.actions(tr("Library"), nullptr, labels) == 0) m_drive_sync->refresh();
+    } else {
+        const std::array<const char*, 3> labels  = {tr("Download all missing"), tr("Download chosen"), tr("Read again")};
+        const std::array<bool, 3>        enabled = {missing_games > 0, chosen_games > 0, true};
+        const std::string about = chosen_games > 0 ? trf("Chosen: %zu games, %.1f GiB.", chosen_games,
+                                                         static_cast<double>(chosen_bytes) / kGiB)
+                                                   : std::string();
+        const int clicked = kit.actions(tr("Library"), about.empty() ? nullptr : about.c_str(), labels, enabled);
+        if (clicked == 0 || clicked == 1) {
+            std::vector<usize> picks;
+            for (usize i = 0; i < m_drive_games.size(); ++i) {
+                if (m_drive_games[i].missing > 0 && (clicked == 0 || m_drive_pick[i] != 0)) picks.push_back(i);
+            }
+            m_drive_sync->download(std::move(picks));
+        } else if (clicked == 2) {
+            m_drive_sync->refresh();
+        }
+    }
+
+    if (listed && !busy && missing_games > 0) {
+        kit.toggle(tr("Choose games"), tr("Pick which of the missing games to download."), m_drive_choose);
+        if (m_drive_choose) {
+            for (usize i = 0; i < m_drive_games.size(); ++i) {
+                const DriveSync::Game& game = m_drive_games[i];
+                if (game.missing == 0) continue;
+                const std::string id    = "drive/" + game.system + "/" + game.name;
+                const std::string about = trf("%s, %.1f MiB", game.system.empty() ? tr("Model 1, 2 and 3") : game.system.c_str(),
+                                              static_cast<double>(game.missing) / kMiB);
+                ui::Kit::Opts opts;
+                opts.id     = id.c_str();
+                bool picked = m_drive_pick[i] != 0;
+                if (kit.toggle(game.name.c_str(), about.c_str(), picked, opts)) m_drive_pick[i] = picked ? 1 : 0;
+            }
+        }
+    }
+    kit.end_group();
 }
 
 // ---------------------------------------------------------------------------
