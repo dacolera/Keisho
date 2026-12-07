@@ -141,6 +141,11 @@ bool Drive::access_token(std::string* token, std::string* error)
     std::string        body;
     const http::Result result = http::post(kTokenUrl, payload, &body);
     json::Value        reply;
+    if (!result.ok && result.status == 0) {
+        // No answer at all is the network's doing, not the authorisation's.
+        *error = "could not reach Google to renew the authorisation (" + result.error + ")";
+        return false;
+    }
     if (!result.ok || !json::parse(body, &reply) || reply["access_token"].string_or().empty()) {
         // An expired or withdrawn authorisation ends here: it has to be made
         // again on a computer.
