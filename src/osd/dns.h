@@ -29,6 +29,8 @@
 /// configuration), the console's own resolver (sceNetResolver, which asks the
 /// DNS server of the network settings), then public servers, so that a
 /// firmware where one of them is out of a title's reach still resolves.
+/// The console's resolver gives a single address, so a public server's
+/// answers follow it: a connection that fails on the first moves on to them.
 /// Answers are cached for a few minutes. Thread-safe.
 namespace sm2::osd::dns {
 
