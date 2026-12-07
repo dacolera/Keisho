@@ -16,6 +16,7 @@
 //
 #include "core/config.h"
 
+#include "core/brand.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -1395,7 +1396,7 @@ bool save_config(const std::string& path, const Config& config)
         return config.wheel_buttons[cfg_role(role)];
     };
 
-    out << "# Keisho settings\n"
+    out << "# " SM2_BRAND " settings\n"
         << "\n[video]\n"
         << "graphics_backend = " << config.graphics_backend << "\n"
         << "gpu = " << config.gpu << "\n"
@@ -1625,7 +1626,7 @@ void write_default_filters(const std::string& path)
     if (!out) {
         return;
     }
-    out << "# Keisho — Listas editáveis de Includes e Excludes (Model 1, Model 2 e Model 3)\n"
+    out << "# " SM2_BRAND ": listas editáveis de Includes e Excludes (Model 1, Model 2 e Model 3)\n"
         << "# Editable ROM lists per system (one ROM stem per line, e.g. srally2).\n"
         << "# Empty by default so all discovered games are shown; useful when pointing\n"
         << "# a model slot at a shared MAME ROM folder.\n"
