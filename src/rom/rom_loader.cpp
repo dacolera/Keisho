@@ -16,6 +16,7 @@
 //
 #include "rom/rom_loader.h"
 
+#include "core/brand.h"
 #include "core/log.h"
 #include "rom/game_db.h"
 
@@ -668,7 +669,7 @@ std::optional<LoadResult> RomLoader::load(const GameDatabase& database,
     if (!archives.open(archive_path)) {
         failure.message = archives.permission_denied()
 #if defined(__ANDROID__)
-                            ? file_name + ": permission denied. Enable 'All files access' for Keisho in Android Settings."
+                            ? file_name + ": permission denied. Enable 'All files access' for " SM2_BRAND " in Android Settings."
 #else
                             ? file_name + ": permission denied reading archive."
 #endif
@@ -745,7 +746,7 @@ std::optional<LoadResult> RomLoader::load(const GameDatabase& database,
         chosen = database.find(preferred_game);
         if (chosen == nullptr) {
             SM2_ERROR("'%s' is not in the ROM database", preferred_game.c_str());
-            failure.message = "'" + preferred_game + "' is not a game Keisho knows.";
+            failure.message = "'" + preferred_game + "' is not a game " SM2_BRAND " knows.";
             return std::nullopt;
         }
     } else if (const GameSpec* by_stem = database.find(archive_stem);
@@ -808,11 +809,11 @@ std::optional<LoadResult> RomLoader::load(const GameDatabase& database,
         }
 
         if (best == nullptr) {
-            SM2_ERROR("'%s' does not contain any game Keisho recognises",
+            SM2_ERROR("'%s' does not contain any game " SM2_BRAND " recognises",
                       archive_path.c_str());
             SM2_ERROR("Identification is by CRC32, so this means none of the "
                       "expected chips were found, not that the name is wrong.");
-            failure.message = file_name + " does not hold any game Keisho "
+            failure.message = file_name + " does not hold any game " SM2_BRAND " "
                               "recognises. Games are matched by their chips' CRC32, "
                               "not by the file name.";
             return std::nullopt;
@@ -876,7 +877,7 @@ std::optional<LoadResult> RomLoader::load(const GameDatabase& database,
                   chosen->name.c_str(), board_name(chosen->board));
         failure.game    = chosen->name;
         failure.message = std::string("This is a ") + board_name(chosen->board)
-                        + " game, which Keisho does not run yet.";
+                        + " game, which " SM2_BRAND " does not run yet.";
         return std::nullopt;
     }
     if (chosen->preliminary) {

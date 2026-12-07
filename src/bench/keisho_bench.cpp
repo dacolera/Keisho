@@ -25,6 +25,8 @@
 // listener on the development PC and, on a PS5, to an on-screen notification.
 
 #include "core/log.h"
+
+#include "core/brand.h"
 #include "core/types.h"
 #include "hw/machine.h"
 #include "hw/machine_factory.h"
@@ -262,7 +264,7 @@ void on_fatal_signal(int sig, siginfo_t* info, void* context)
         if (g_log_file != nullptr) put(fileno(g_log_file));
         put(2);
     }
-    notify("Keisho bench: CRASH (see log)");
+    notify("" SM2_BRAND " bench: CRASH (see log)");
     _exit(128 + sig);
 }
 
@@ -284,7 +286,7 @@ void install_crash_handlers()
         } catch (...) {
         }
         say("CRASH: uncaught C++ exception: %s", what);
-        notify("Keisho bench: uncaught exception");
+        notify("" SM2_BRAND " bench: uncaught exception");
         _exit(134);
     });
 }
@@ -306,7 +308,7 @@ int main(int argc, char** argv)
     g_log_file = std::fopen((std::string(kDataDir) + "/bench.log").c_str(), "w");
     g_log_sock = connect_to(KEISHO_BENCH_HOST, kLogPort);
     install_crash_handlers();
-    notify("Keisho bench: starting");
+    notify("" SM2_BRAND " bench: starting");
     say("keisho-bench: %s, %u frames, %u cores", game.c_str(), frames,
         hw::SoftRenderer::available_cores());
 
@@ -325,7 +327,7 @@ int main(int argc, char** argv)
     }
     if (!db_written || !database.load(db_path)) {
         say("FAIL: the built-in games.xml did not parse");
-        notify("Keisho bench: games.xml failed");
+        notify("" SM2_BRAND " bench: games.xml failed");
         return 1;
     }
 
@@ -333,7 +335,7 @@ int main(int argc, char** argv)
     const std::string rom_path = find_rom(game);
     if (rom_path.empty()) {
         say("FAIL: no ROM for %s", game.c_str());
-        notify("Keisho bench: ROM not found");
+        notify("" SM2_BRAND " bench: ROM not found");
         return 1;
     }
     say("ROM: %s", rom_path.c_str());
@@ -344,7 +346,7 @@ int main(int argc, char** argv)
     std::optional<rom::LoadResult> loaded = rom::RomLoader::load(database, rom_path, game, &error);
     if (!loaded.has_value()) {
         say("FAIL: load: %s", error.message.c_str());
-        notify("Keisho bench: ROM load failed");
+        notify("" SM2_BRAND " bench: ROM load failed");
         return 1;
     }
     const u8 start1_bit = loaded->game.start1_bit;
@@ -356,7 +358,7 @@ int main(int argc, char** argv)
     const bool is_m3 = machine != nullptr && machine->as_model3() != nullptr;
     if (m2 == nullptr && !is_m3) {
         say("FAIL: no machine for %s", game.c_str());
-        notify("Keisho bench: machine failed");
+        notify("" SM2_BRAND " bench: machine failed");
         return 1;
     }
     say("step: machine built; reset");

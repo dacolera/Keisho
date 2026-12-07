@@ -92,9 +92,15 @@ else()
     set(SM2_DEFAULT_GL_DESKTOP ON)
     set(SM2_DEFAULT_GL_ES      OFF)
 endif()
-# The name the build shows (splash, window title, menus). Each port has its
-# own: PSModelX on the PS5, ModelDeckX on the Steam Deck.
-set(SM2_BRAND_NAME "PSModelX" CACHE STRING "Name shown by this build")
+# The name the build shows (splash, window title, menus). Each edition has its
+# own: ModelX on Linux, PSModelX on the PS5, and ModelDeckX on the Steam Deck,
+# whose build passes it.
+if(SM2_PS5_TITLE)
+    set(SM2_DEFAULT_BRAND_NAME "PSModelX")
+else()
+    set(SM2_DEFAULT_BRAND_NAME "ModelX")
+endif()
+set(SM2_BRAND_NAME "${SM2_DEFAULT_BRAND_NAME}" CACHE STRING "Name shown by this build")
 add_compile_definitions(SM2_BRAND="${SM2_BRAND_NAME}")
 
 # Core only: the emulated machines and a headless benchmark, without SDL, the
