@@ -383,14 +383,31 @@ DriveSync::~DriveSync()
     stop();
 }
 
+namespace {
+
+/// The folder authorize.py was told to name in the token file. A device with
+/// no keyboard gets its folder this way, in the one file sent to it.
+std::string folder_in_token_file(const std::string& token_file)
+{
+    std::ifstream file(token_file);
+    if (!file) return {};
+    std::stringstream text;
+    text << file.rdbuf();
+    json::Value saved;
+    return json::parse(text.str(), &saved) ? saved["folder"].string_or() : std::string();
+}
+
+}  // namespace
+
 void DriveSync::configure(std::string token_file, std::string folder, std::string local_root)
 {
     stop();
     m_token_file = token_file;
     m_local_root = local_root;
     m_folder     = folder;
-    m_configured = !folder.empty() && !local_root.empty();
-    m_drive.configure(std::move(token_file), std::move(folder), std::move(local_root));
+    m_used       = folder.empty() ? folder_in_token_file(token_file) : folder;
+    m_configured = !m_used.empty() && !local_root.empty();
+    m_drive.configure(std::move(token_file), m_used, std::move(local_root));
     std::lock_guard<std::mutex> lock(m_mutex);
     m_games.clear();
     m_status = {};
@@ -470,7 +487,7 @@ void DriveSync::run_list()
     }
     u64 missing = 0;
     for (const Game& game : games) missing += game.missing;
-    SM2_INFO("drive: '%s' has %zu game(s) in %zu file(s); %.1f MiB are not here", m_folder.c_str(), games.size(),
+    SM2_INFO("drive: '%s' has %zu game(s) in %zu file(s); %.1f MiB are not here", m_used.c_str(), games.size(),
              entries.size(), static_cast<double>(missing) / (1024.0 * 1024.0));
     m_games        = std::move(games);
     m_status.phase = Phase::Listed;

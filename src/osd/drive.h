@@ -126,7 +126,8 @@ public:
     /// Whether this build can reach a Drive and one was named.
     [[nodiscard]] bool supported() const;
     [[nodiscard]] bool has_token() const;
-    [[nodiscard]] const std::string& folder() const { return m_folder; }
+    /// The folder in use: the one named, or else the one in the token file.
+    [[nodiscard]] const std::string& folder() const { return m_used; }
 
     /// Lists the Drive folder again. Ignored while busy.
     void refresh();
@@ -151,6 +152,7 @@ private:
     std::string m_token_file;
     std::string m_local_root;
     std::string m_folder;
+    std::string m_used;
     bool        m_configured = false;
 
     mutable std::mutex m_mutex;
