@@ -1203,7 +1203,9 @@ bool load_config(const std::string& path, Config* out, std::vector<std::string>*
                 bad_value();
             }
         } else if (key == "update_url") {
-            if (!value.empty()) out->update_url = value;
+            // The address saved while the repository had its first name is
+            // the default of that time, not a choice: it follows the rename.
+            if (!value.empty() && value != Config::kFormerUpdateUrl) out->update_url = value;
         } else if (key == "update_install_dir") {
             out->update_install_dir = value;
         } else if (key == "log_level") {

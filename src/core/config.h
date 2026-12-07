@@ -634,7 +634,11 @@ struct Config {
     /// Look for an update when Keisho starts. Looking never installs one.
     bool update_check = true;
     /// Where the channels are published: `<update_url>/channel-<channel>/`.
-    std::string update_url = "https://github.com/dacolera/Keisho/releases/download";
+    std::string update_url = "https://github.com/dacolera/ModelX/releases/download";
+    /// The repository was first named Keisho. A file saved then carries that
+    /// address, which only works for as long as the old name redirects, so
+    /// reading it yields the address above (see load_config).
+    static constexpr const char* kFormerUpdateUrl = "https://github.com/dacolera/Keisho/releases/download";
     /// The folder Keisho is installed in, when it is not where it is expected
     /// (on the PS5, /data/homebrew/PPSA99640). Empty means look for it.
     std::string update_install_dir;
