@@ -153,6 +153,8 @@ def main():
     parser = argparse.ArgumentParser(description="Authorise read-only access to a Google Drive.")
     parser.add_argument("client", help="the Desktop app OAuth client JSON from the Google Cloud console")
     parser.add_argument("--out", default="drive.json", help="where to write the token file (default: drive.json)")
+    parser.add_argument("--folder", help="the Drive folder with the games: its name, or the link the Drive gives "
+                        "for it. Kept in the token file, for a device with no keyboard to name it on")
     parser.add_argument("--send", metavar="FTP_URL", help="also send the file to a console over FTP")
     arguments = parser.parse_args()
 
@@ -167,6 +169,8 @@ def main():
         "client_secret": client_secret,
         "refresh_token": tokens["refresh_token"],
     }
+    if arguments.folder:
+        content["folder"] = arguments.folder
     descriptor = os.open(arguments.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
         json.dump(content, handle, indent=2)
