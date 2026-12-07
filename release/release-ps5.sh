@@ -132,8 +132,8 @@ if ! gh release view "$tag" -R "$repo" > /dev/null 2>&1; then
     prerelease=()
     [[ $channel == stable ]] || prerelease=(--prerelease)
     gh release create "$tag" -R "$repo" --target "$commit" --latest=false "${prerelease[@]}" \
-        --title "Keisho, $channel channel" \
-        --notes "The rolling release Keisho's updater reads for the $channel channel. Its files are replaced at each release; install Keisho from a versioned release and let it update itself from here."
+        --title "PSModelX, $channel channel" \
+        --notes "The rolling release the PSModelX updater reads for the $channel channel. Its files are replaced at each release; install PSModelX from a versioned release and let it update itself from here."
 fi
 
 # Assets are named by content, so the ones already there are the same files.

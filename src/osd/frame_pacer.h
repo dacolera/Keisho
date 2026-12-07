@@ -73,6 +73,21 @@ private:
     /// larger nudge lasting only while the queue refills.
     static constexpr double kMaxSyncFraction = 0.02;
 
+    /// Waiting awake, see wait(). It starts when a frame leaves less than this
+    /// much of its period, and ends after a run of frames that each left more
+    /// than the second share, measured with the CPU already at full speed.
+    static constexpr u64 kBusyBelowPercent   = 30;
+    static constexpr u64 kSleepAbovePercent  = 55;
+    static constexpr u32 kLightFramesToSleep = 30;
+    /// Only where the CPU's speed follows the load. A console runs flat out.
+#if defined(__linux__)
+    static constexpr bool kBusyWaitOnThisHost = true;
+#else
+    static constexpr bool kBusyWaitOnThisHost = false;
+#endif
+    bool m_busy_wait    = false;
+    u32  m_light_frames = 0;
+
     u64    m_period_ns    = 0;
     u64    m_next_ns      = 0;
     double m_sync_adjust  = 0.0;

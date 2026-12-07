@@ -36,6 +36,9 @@
 #include "hw/model2b.h"
 #include "hw/model2c.h"
 #include "hw/model3/model3.h"
+#if defined(SM2_HAVE_FLYCAST)
+#  include "hw/naomi/naomi.h"
+#endif
 #include "hw/model2_debug.h"
 #include "hw/model2_softrender.h"
 #include "hw/model2_softrender_async.h"
@@ -776,6 +779,107 @@ void apply_volume(std::span<const sm2::s16> in, sm2::u32 percent, std::vector<sm
     }
 }
 
+// -- NAOMI / NAOMI 2 (the Flycast core) ---------------------------------------
+// Everything main.cpp needs from hw::naomi, so a build without the core
+// (SM2_BUILD_FLYCAST off) compiles the same loop.
+
+[[nodiscard]] bool is_naomi(const sm2::hw::Machine* machine)
+{
+    return machine != nullptr && machine->family() == sm2::hw::MachineFamily::Naomi;
+}
+
+#if defined(SM2_HAVE_FLYCAST)
+[[nodiscard]] sm2::hw::SoundBoard* naomi_sound_board(sm2::hw::Machine* machine)
+{
+    return machine != nullptr ? machine->as_naomi() : nullptr;
+}
+
+/// Give the core the backend's Vulkan device, once, before its first frame.
+[[nodiscard]] bool naomi_attach_video(sm2::hw::Machine& machine, sm2::render::Backend& backend,
+                                      sm2::u32 render_scale)
+{
+    using namespace sm2;
+    hw::naomi::Naomi& naomi = *machine.as_naomi();
+    if (naomi.video_attached()) {
+        return true;
+    }
+    render::Backend::HostDevice host;
+    if (!backend.host_device(&host)) {
+        return false;
+    }
+    hw::naomi::FlycastCore::VulkanDevice device;
+    device.instance     = static_cast<VkInstance>(host.instance);
+    device.gpu          = static_cast<VkPhysicalDevice>(host.physical_device);
+    device.device       = static_cast<VkDevice>(host.device);
+    device.queue        = static_cast<VkQueue>(host.queue);
+    device.queue_family = host.queue_family;
+    naomi.set_render_scale(render_scale);
+    return naomi.attach_video(device);
+}
+
+/// Show the picture the core finished inside run_frame().
+[[nodiscard]] double naomi_refresh_rate(const sm2::hw::Machine& machine)
+{
+    return machine.as_naomi()->refresh_rate();
+}
+
+/// Before the backend's device goes away: the core's resources live on it.
+void naomi_release_video(sm2::hw::Machine* machine)
+{
+    if (is_naomi(machine)) {
+        machine->as_naomi()->release_video();
+    }
+}
+
+void naomi_present(sm2::hw::Machine& machine, sm2::render::Backend& backend)
+{
+    const sm2::hw::naomi::FlycastCore::Frame& picture = machine.as_naomi()->video_frame();
+    backend.submit_external_frame(reinterpret_cast<void*>(picture.view),
+                                  reinterpret_cast<void*>(picture.image),
+                                  static_cast<sm2::u32>(picture.format), picture.width,
+                                  picture.height, machine.as_naomi()->rotation());
+}
+
+/// Ask the core for the 3D beyond the 4:3 screen, as the aspect setting says.
+/// A game marked pillarbox keeps its 4:3, and so does one on a turned monitor.
+void naomi_set_widescreen(sm2::hw::Machine& machine, sm2::AspectMode aspect, bool pillarbox)
+{
+    sm2::hw::naomi::Naomi* naomi = machine.as_naomi();
+    const bool             widen = sm2::is_widescreen(aspect) && !pillarbox
+                                && (naomi->rotation() & 1U) == 0U;
+    naomi->set_widescreen(!widen ? 0U : aspect == sm2::AspectMode::Widescreen1610 ? 2U : 1U);
+}
+
+[[nodiscard]] bool naomi_wide_picture(const sm2::hw::Machine* machine)
+{
+    return machine != nullptr && machine->as_naomi()->wide_picture();
+}
+#else
+[[nodiscard]] sm2::hw::SoundBoard* naomi_sound_board(sm2::hw::Machine*) { return nullptr; }
+[[nodiscard]] bool naomi_attach_video(sm2::hw::Machine&, sm2::render::Backend&, sm2::u32)
+{
+    return false;
+}
+void naomi_present(sm2::hw::Machine&, sm2::render::Backend&) {}
+void naomi_set_widescreen(sm2::hw::Machine&, sm2::AspectMode, bool) {}
+[[nodiscard]] bool naomi_wide_picture(const sm2::hw::Machine*) { return false; }
+[[nodiscard]] double naomi_refresh_rate(const sm2::hw::Machine&) { return 0.0; }
+void naomi_release_video(sm2::hw::Machine*) {}
+#endif
+
+/// The video frame period the pacer holds for `machine`: Model 1, 2 and 3
+/// share one; NAOMI's is the core's (59.83 Hz).
+[[nodiscard]] sm2::u64 frame_period_ns(const sm2::hw::Machine* machine)
+{
+    if (is_naomi(machine)) {
+        const double hz = naomi_refresh_rate(*machine);
+        if (hz > 1.0) {
+            return static_cast<sm2::u64>(1'000'000'000.0 / hz + 0.5);
+        }
+    }
+    return sm2::hw::Model2::kFrameNanoseconds;
+}
+
 /// A loaded machine plus the pointers the loop reaches into it for. The
 /// concrete downcasts are for the boot-test diagnostics, which need a specific
 /// board's registers.
@@ -821,6 +925,15 @@ struct LoadedMachine {
         return config.model3_rom_dir;
     }
 #endif
+    if (game != nullptr && game->board == sm2::rom::Board::Naomi) {
+        return config.naomi_rom_dir;
+    }
+    if (game != nullptr && game->board == sm2::rom::Board::Naomi2) {
+        return config.naomi2_rom_dir;
+    }
+    if (game != nullptr && game->board == sm2::rom::Board::Atomiswave) {
+        return config.atomiswave_rom_dir;
+    }
     return config.model2_rom_dir;
 }
 
@@ -908,7 +1021,8 @@ struct LoadedMachine {
     out.machine_owner = hw::create_machine(result->game, std::move(result->roms));
     out.machine_iface = out.machine_owner ? out.machine_owner->as_model2() : nullptr;
     out.machine_m3    = out.machine_owner ? out.machine_owner->as_model3() : nullptr;
-    if (!out.machine_iface && !out.machine_m3) {
+    hw::SoundBoard* const naomi_sound = naomi_sound_board(out.machine_owner.get());
+    if (!out.machine_iface && !out.machine_m3 && !naomi_sound) {
         if (error != nullptr) {
             error->game    = result->game.name;
             error->message = "The emulated machine could not be built; the log has the details.";
@@ -943,6 +1057,8 @@ struct LoadedMachine {
         out.sound_link  = &out.machine_m1->uart();
     } else if (out.machine_m3 != nullptr) {
         out.sound_board = out.machine_m3->sound() ? out.machine_m3->sound()->sound_board() : nullptr;
+    } else if (naomi_sound != nullptr) {
+        out.sound_board = naomi_sound;
     } else {
         SM2_ERROR("internal error: create_machine returned an unexpected machine type");
         return std::nullopt;
@@ -1176,6 +1292,9 @@ int main(int argc, char** argv)
     if (!options.given.model3_rom_dir) {
         options.config.model3_rom_dir = from_file.model3_rom_dir;
     }
+    options.config.naomi_rom_dir  = from_file.naomi_rom_dir;
+    options.config.naomi2_rom_dir = from_file.naomi2_rom_dir;
+    options.config.atomiswave_rom_dir = from_file.atomiswave_rom_dir;
     if (!options.given.model1_artwork_dir) {
         options.config.model1_artwork_dir = from_file.model1_artwork_dir;
     }
@@ -1217,6 +1336,9 @@ int main(int argc, char** argv)
     if (!options.given.render_scale) {
         options.config.render_scale = from_file.render_scale;
     }
+    options.config.naomi_render_scale      = from_file.naomi_render_scale;
+    options.config.naomi2_render_scale     = from_file.naomi2_render_scale;
+    options.config.atomiswave_render_scale = from_file.atomiswave_render_scale;
     // Present-stage and enhancement options have no command-line flags.
     options.config.scaling_method        = from_file.scaling_method;
     options.config.aspect_mode           = from_file.aspect_mode;
@@ -1305,6 +1427,7 @@ int main(int argc, char** argv)
     options.config.pad_layouts           = from_file.pad_layouts;
     options.config.wheel_steer_deadzone  = from_file.wheel_steer_deadzone;
     options.config.game_volume           = from_file.game_volume;
+    options.config.audio_latency_ms      = from_file.audio_latency_ms;
     options.config.music_volume          = from_file.music_volume;
     options.config.game_volumes          = from_file.game_volumes;
     options.config.outputs_network      = from_file.outputs_network;
@@ -1412,7 +1535,7 @@ int main(int argc, char** argv)
     (void)parse_log_level(options.config.log_level, &level);
     log::set_level(level);
 
-    SM2_INFO(SM2_BRAND " %s (Keisho %s)", osd::Updater::running_build(), SM2_VERSION);
+    SM2_INFO(SM2_BRAND " %s (engine %s)", osd::Updater::running_build(), SM2_VERSION);
 
     // Platform sockets, once (a no-op except on Windows). The process reclaims
     // them at exit, so the early-return paths below need no matching shutdown.
@@ -1500,7 +1623,10 @@ int main(int argc, char** argv)
     const bool launched_from_frontend = !options.rom_path.empty() || !options.game.empty();
     const bool any_rom_dir = !options.config.model2_rom_dir.empty()
                              || !options.config.model1_rom_dir.empty()
-                             || !options.config.model3_rom_dir.empty();
+                             || !options.config.model3_rom_dir.empty()
+                             || !options.config.naomi_rom_dir.empty()
+                             || !options.config.naomi2_rom_dir.empty()
+                             || !options.config.atomiswave_rom_dir.empty();
     const bool game_in_rom_dir = options.rom_path.empty() && !options.game.empty()
                                  && any_rom_dir;
 
@@ -1581,6 +1707,29 @@ int main(int argc, char** argv)
         }
         return rom::RomLoader::dump_regions(dump->roms, options.dump_roms) ? 0 : 1;
     }
+
+#if defined(SM2_HAVE_FLYCAST)
+    {
+        // The core is the library beside the executable. Its BIOS sets
+        // (naomi.zip, naomi2.zip, ...) go in <nvram>/flycast/dc.
+        hw::naomi::Naomi::Host host;
+        const char* const     base = SDL_GetBasePath();
+        const std::filesystem::path home = std::filesystem::path(options.config.nvram_dir) / "flycast";
+        const std::string     beside = std::string(base != nullptr ? base : "");
+        host.library = beside + "flycast_libretro.so";
+        // An installed tree (and an AppImage) keeps it in ../lib instead.
+        std::error_code ec;
+        if (!std::filesystem::exists(host.library, ec)) {
+            const std::string installed = beside + "../lib/flycast_libretro.so";
+            if (std::filesystem::exists(installed, ec)) {
+                host.library = installed;
+            }
+        }
+        host.system_dir = home.string();
+        host.save_dir   = (home / "saves").string();
+        hw::naomi::Naomi::set_host(std::move(host));
+    }
+#endif
 
     // -- the machine -------------------------------------------------------
     std::optional<LoadedMachine> loaded;
@@ -2343,7 +2492,7 @@ int main(int argc, char** argv)
                                        ? osd::ps5_title_dir()
                                        : options.config.update_install_dir;
             if (settings.install_dir.empty()) {
-                SM2_WARN("updater: the folder Keisho is installed in was not found; set update_install_dir");
+                SM2_WARN("updater: the folder " SM2_BRAND " is installed in was not found; set update_install_dir");
             }
             updater.configure(std::move(settings));
             gui.set_updater(&updater);
@@ -2367,11 +2516,14 @@ int main(int argc, char** argv)
         // Used at startup and when Esc unloads a game to return here.
         const auto show_picker = [&]() {
             // One entry per matching .zip/.7z archive in each model's folder.
-            enum class SystemBucket { Model1, Model2, Model3 };
+            enum class SystemBucket { Model1, Model2, Model3, Naomi, Naomi2, Atomiswave };
             const auto matches_bucket = [](rom::Board b, SystemBucket bucket) -> bool {
                 switch (bucket) {
                     case SystemBucket::Model1: return b == rom::Board::Model1;
                     case SystemBucket::Model3: return b == rom::Board::Model3;
+                    case SystemBucket::Naomi:  return b == rom::Board::Naomi;
+                    case SystemBucket::Naomi2: return b == rom::Board::Naomi2;
+                    case SystemBucket::Atomiswave: return b == rom::Board::Atomiswave;
                     case SystemBucket::Model2:
                         return b == rom::Board::Model2 || b == rom::Board::Model2A
                             || b == rom::Board::Model2B || b == rom::Board::Model2C;
@@ -2382,6 +2534,9 @@ int main(int argc, char** argv)
                 switch (bucket) {
                     case SystemBucket::Model1: return "Model 1";
                     case SystemBucket::Model3: return "Model 3";
+                    case SystemBucket::Naomi:  return "NAOMI";
+                    case SystemBucket::Naomi2: return "NAOMI 2";
+                    case SystemBucket::Atomiswave: return "Atomiswave";
                     case SystemBucket::Model2: return "Model 2";
                 }
                 return "Model 2";
@@ -2583,6 +2738,12 @@ int main(int argc, char** argv)
             scan_bucket(options.config.model2_rom_dir, options.config.model2_artwork_dir, SystemBucket::Model2);
             scan_bucket(m3_dir, options.config.model3_artwork_dir, SystemBucket::Model3);
 #endif
+#if defined(SM2_HAVE_FLYCAST)
+            // No covers folder of their own yet: the scraper's are used.
+            scan_bucket(options.config.naomi_rom_dir, std::string(), SystemBucket::Naomi);
+            scan_bucket(options.config.naomi2_rom_dir, std::string(), SystemBucket::Naomi2);
+            scan_bucket(options.config.atomiswave_rom_dir, std::string(), SystemBucket::Atomiswave);
+#endif
 
             std::sort(entries.begin(), entries.end(),
                       [](const osd::Gui::PickerEntry& a,
@@ -2625,7 +2786,10 @@ int main(int argc, char** argv)
         gui.set_picker_can_return(will_show_picker
                                   || !options.config.model1_rom_dir.empty()
                                   || !options.config.model2_rom_dir.empty()
-                                  || !options.config.model3_rom_dir.empty());
+                                  || !options.config.model3_rom_dir.empty()
+                                  || !options.config.naomi_rom_dir.empty()
+                                  || !options.config.naomi2_rom_dir.empty()
+                                  || !options.config.atomiswave_rom_dir.empty());
         bool input_background = options.config.input_background;
         apply_input_background(input_background);
         input.set_pad_devices(options.config.pad_device);
@@ -2643,6 +2807,7 @@ int main(int argc, char** argv)
         // No audio device is not fatal; Audio::init reports it. SDL resamples
         // from the board's own rate.
         osd::Audio audio;
+        audio.set_target_milliseconds(options.config.audio_latency_ms);
         osd::Outputs outputs;
         // Four channels for a four-speaker board with Surround on, else two.
         const auto audio_channels = [&]() -> u32 {
@@ -2674,7 +2839,7 @@ int main(int argc, char** argv)
         // slower than 57.5 Hz needs --no-vsync.
         osd::FramePacer pacer;
         pacer.set_throttled(options.config.throttle);
-        pacer.start(hw::Model2::kFrameNanoseconds);
+        pacer.start(frame_period_ns(machine_any));
 
         // The host's menu, where it has one: "Settings..." pushes this event.
         const u32 app_menu_event = osd::install_app_menu();
@@ -2833,9 +2998,18 @@ int main(int argc, char** argv)
         // 16:9 widens the frame only on a GPU renderer; elsewhere it shows 4:3.
         // Model 3's software renderer widens as its GPU renderers do.
         const auto can_widen = [&] {
+            // The Flycast core widens its own picture, a frame or two after
+            // it is asked to: the frame's shape says when.
+            if (is_naomi(machine_any)) {
+                return naomi_wide_picture(machine_any);
+            }
             return (!use_software_renderer || machine_m3 != nullptr) && backend->capabilities().widescreen;
         };
         const auto shown_aspect = [&]() {
+            // The core's pixels are square: 640x480 is the 4:3 screen itself.
+            if (is_naomi(machine_any) && options.config.aspect_mode == AspectMode::SquarePixel) {
+                return AspectMode::FourThree;
+            }
             return is_widescreen(options.config.aspect_mode) && !can_widen()
                        ? AspectMode::FourThree
                        : options.config.aspect_mode;
@@ -2919,6 +3093,7 @@ int main(int argc, char** argv)
             sound_link    = loaded->sound_link;
 
             open_audio();
+            pacer.start(frame_period_ns(machine_any));
             configure_cabinet_link(*machine_any, options.config);
             if (gui.picker_active()) {
                 scraper.stop();
@@ -2965,7 +3140,10 @@ int main(int argc, char** argv)
                 !launched_from_frontend
                 && (will_show_picker || !options.config.model2_rom_dir.empty()
                     || !options.config.model1_rom_dir.empty()
-                    || !options.config.model3_rom_dir.empty());
+                    || !options.config.model3_rom_dir.empty()
+                    || !options.config.naomi_rom_dir.empty()
+                    || !options.config.naomi2_rom_dir.empty()
+                    || !options.config.atomiswave_rom_dir.empty());
             gui.set_picker_can_return(can_return_to_picker);
 
             const bool   in_game_touch    = machine_any != nullptr && !gui.visible() && !gui.load_error_open();
@@ -3140,7 +3318,7 @@ int main(int argc, char** argv)
             if (sound_board != nullptr && audio.active()) {
                 const s32 depth = static_cast<s32>(audio.queued_milliseconds());
                 min_queued_ms = std::min(min_queued_ms, static_cast<u32>(std::max(depth, 0)));
-                const s32 target = static_cast<s32>(osd::Audio::kTargetQueuedMilliseconds);
+                const s32 target = static_cast<s32>(audio.target_milliseconds());
                 const s32 error = depth - target;
                 constexpr s32 kDeadbandMs = 15;
                 double adjust = 0.0;
@@ -3241,7 +3419,9 @@ int main(int argc, char** argv)
                 }
             }
 
-            rewind.configure(options.config.rewind
+            // Not for NAOMI: a state of the Flycast core is tens of megabytes,
+            // far too much to take every other frame.
+            rewind.configure(options.config.rewind && !is_naomi(machine_any)
                                  ? static_cast<usize>(options.config.rewind_buffer_mb) << 20
                                  : 0,
                              kRewindInterval);
@@ -3255,6 +3435,21 @@ int main(int argc, char** argv)
 
             // Model 3 async: this pass draws the frame emulated by the pass
             // before, built on a worker while this one emulates.
+            // NAOMI / NAOMI 2: the Flycast core draws on the backend's device,
+            // which it gets once, before its first frame.
+            const bool machine_naomi = is_naomi(machine_any);
+            const auto naomi_scale = [&]() {
+                const rom::Board board = loaded.has_value() ? loaded->game.board : rom::Board::Naomi;
+                return options.config.flycast_scale(
+                    board == rom::Board::Naomi2       ? options.config.naomi2_render_scale
+                    : board == rom::Board::Atomiswave ? options.config.atomiswave_render_scale
+                                                      : options.config.naomi_render_scale);
+            };
+            if (machine_naomi && !naomi_attach_video(*machine_any, *backend, naomi_scale())) {
+                SM2_ERROR("NAOMI games need the Vulkan backend (--graphics-backend vulkan)");
+                running = false;
+                continue;
+            }
             const bool m3_async = machine_m3 != nullptr && options.config.model3_async;
             const u32  m3_lag   = m3_async ? 1u : 0u;
             backend->set_model3_async(m3_async);
@@ -3320,6 +3515,10 @@ int main(int argc, char** argv)
                 }
                 if (machine_m3 && machine_m3->sound() != nullptr) {
                     machine_m3->sound()->set_music_volume(options.config.music_volume);
+                }
+                if (is_naomi(machine_any)) {
+                    naomi_set_widescreen(*machine_any, options.config.aspect_mode,
+                                         loaded->game.side_fill == rom::SideFill::Pillarbox);
                 }
                 if (machine_m3) {
                     const u32 columns = render::wide_columns(shown_aspect());
@@ -3542,6 +3741,8 @@ int main(int argc, char** argv)
                     submit_m3();
                     sample_m3_build();
                 }
+            } else if (machine_naomi) {
+                // Nothing to build: the core drew its frame inside run_frame().
             } else if (!draw_with_software) {
                 // Uploads and the 3D pass first, outside any rendering scope: a
                 // transfer cannot be issued inside one, and the 3D pass opens its
@@ -3577,6 +3778,8 @@ int main(int argc, char** argv)
 
             if (machine_m3) {
                 backend->render_model3();
+            } else if (machine_naomi) {
+                naomi_present(*machine_any, *backend);
             } else if (!draw_with_software) {
                 backend->render_polygons();
             }
@@ -3625,7 +3828,7 @@ int main(int argc, char** argv)
                     }
                     backend->submit_native_frame(soft_frame);
                 }
-            } else if (!machine_m3) {
+            } else if (!machine_m3 && !machine_naomi) {
                 // Render test mode shows the host's framebuffer bank instead of the
                 // 3D pass; it is already composed into the layers.
                 const bool skip_3d = machine_iface && machine_iface->render_test_mode();
@@ -3748,6 +3951,9 @@ int main(int argc, char** argv)
             gui.set_current_system(!loaded.has_value()                        ? std::string()
                                    : loaded->game.board == rom::Board::Model1 ? std::string("Model 1")
                                    : loaded->game.board == rom::Board::Model3 ? std::string("Model 3")
+                                   : loaded->game.board == rom::Board::Naomi ? std::string("NAOMI")
+                                   : loaded->game.board == rom::Board::Naomi2 ? std::string("NAOMI 2")
+                                   : loaded->game.board == rom::Board::Atomiswave ? std::string("Atomiswave")
                                                                               : std::string("Model 2"));
             gui.set_model3_running(loaded.has_value() && loaded->game.board == rom::Board::Model3);
             gui.set_current_family(loaded.has_value() ? game_family(loaded->game)
@@ -3936,6 +4142,7 @@ int main(int argc, char** argv)
                 } else {
                     adopt_game(std::move(*chosen));
                     SM2_INFO("picker: launched '%s'", loaded->game.name.c_str());
+                    window.set_title(build_title());
                 }
                 pacer.resync();
                 continue;
@@ -4273,6 +4480,8 @@ int main(int argc, char** argv)
         // ImGui's global context.
         backend->shutdown_overlay();
         gui.shutdown();
+        backend->wait_idle();
+        naomi_release_video(machine_any);
         backend->shutdown();
 
         if (!relaunch_backend) {

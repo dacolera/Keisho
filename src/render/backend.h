@@ -344,6 +344,38 @@ public:
     /// Where a spread HUD lies, per band of 48 rows (GameSpec::hud_bands).
     virtual void set_hud_bands(const std::array<u32, 4>& bands) { static_cast<void>(bands); }
 
+    /// A core that draws on this backend's own Vulkan device (Flycast: NAOMI,
+    /// NAOMI 2). Null when the backend cannot host one.
+    struct HostDevice {
+        void* instance        = nullptr;  ///< VkInstance
+        void* physical_device = nullptr;  ///< VkPhysicalDevice
+        void* device          = nullptr;  ///< VkDevice
+        void* queue           = nullptr;  ///< VkQueue
+        u32   queue_family    = 0;
+    };
+    [[nodiscard]] virtual bool host_device(HostDevice* out) const
+    {
+        static_cast<void>(out);
+        return false;
+    }
+    /// Show that core's finished picture (a VkImageView in shader-read layout)
+    /// as this frame, through the usual scaling, aspect and CRT stage. Call
+    /// between begin_frame() and blit_to_swapchain().
+    /// `image` and `format` (a VkImage and its VkFormat) are what a screenshot
+    /// reads; the image needs TRANSFER_SRC usage. `rotation` is the quarter
+    /// turns counter-clockwise the picture is shown and captured with.
+    virtual void submit_external_frame(void* image_view, void* image, u32 format, u32 width,
+                                       u32 height, u32 rotation = 0)
+    {
+        static_cast<void>(rotation);
+        static_cast<void>(image_view);
+        static_cast<void>(image);
+        static_cast<void>(format);
+        static_cast<void>(width);
+        static_cast<void>(height);
+    }
+
+
     /// Scale the finished native frame onto the window, letterboxed to the
     /// current aspect mode.
     virtual void blit_to_swapchain() = 0;

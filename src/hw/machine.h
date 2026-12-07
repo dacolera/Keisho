@@ -40,6 +40,9 @@ class Model2MachineBase;
 namespace model3 {
 class Model3;
 }
+namespace naomi {
+class Naomi;
+}
 
 /// Copy a set's shipped power-on image over battery-backed storage, as MAME's
 /// nvram_default does. Some sets need it: Manx TT's EEPROM selects DX or Twin
@@ -92,6 +95,10 @@ struct Inputs {
     /// board reports these in its register 8 (The Lost World reloads on them);
     /// Model 2 derives the same from the positions against the axes.
     u8 gun_offscreen = 0;
+
+    /// Player buttons past the four of in1/in2, for the six-button panels of
+    /// NAOMI: per player, bit 0 is button 5 and bit 1 button 6, active low.
+    std::array<u8, 2> extra_buttons{0xff, 0xff};
 };
 
 /// A type-erased snapshot of the machine's main CPU state.
@@ -113,6 +120,7 @@ struct CpuStatus {
 enum class MachineFamily : u8 {
     Model2,  ///< Model 1 and every Model 2 board: see Model2MachineBase.
     Model3,  ///< Every Model 3 stepping: see hw::model3::Model3.
+    Naomi,   ///< NAOMI and NAOMI 2, on the Flycast core: see hw::naomi::Naomi.
 };
 
 /// The board-agnostic machine interface. See the file comment.
@@ -131,6 +139,8 @@ public:
     [[nodiscard]] virtual const Model2MachineBase* as_model2() const { return nullptr; }
     [[nodiscard]] virtual model3::Model3*          as_model3() { return nullptr; }
     [[nodiscard]] virtual const model3::Model3*    as_model3() const { return nullptr; }
+    [[nodiscard]] virtual naomi::Naomi*            as_naomi() { return nullptr; }
+    [[nodiscard]] virtual const naomi::Naomi*      as_naomi() const { return nullptr; }
 
     // -- lifecycle -----------------------------------------------------------
 

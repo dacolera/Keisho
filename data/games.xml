@@ -10400,4 +10400,3745 @@
 
   <!-- END Model 3 sets -->
 
+  <!-- ===================================================================
+       Sega NAOMI and NAOMI 2, run by the Flycast core (3rdparty/flycast).
+       The core reads and checks the ROM archive itself, so these entries
+       carry no <roms>: they name the set for the game list. Generated from
+       core/hw/naomi/naomi_roms.cpp.
+       =================================================================== -->
+  <game name="gram2000" board="naomi">
+    <title>Giant Gram 2000</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mvsc2" board="naomi">
+    <title>Marvel vs. Capcom 2 New Age of Heroes (Export, Korea)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushike" board="naomi">
+    <title>Mushiking The King Of Beetle (2K3 2ND Ver. 1.003-, World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="qmegamis" board="naomi">
+    <title>Quiz Ah Megamisama</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shootopl" board="naomi">
+    <title>Shootout Pool</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shootpl" board="naomi">
+    <title>Shootout Pool Prize (Export) / Shootout Pool The Medal (Japan, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shootplm" board="naomi">
+    <title>Shootout Pool Prize (Export) / Shootout Pool The Medal (Japan) Version B</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shootplmp" parent="shootplm" board="naomi">
+    <title>Shootout Pool Prize (Export) / Shootout Pool The Medal (Japan) Version B (prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="tduno2" board="naomi">
+    <title>Touch de Uno! 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="vtenis2c" board="naomi">
+    <title>Virtua Tennis 2 / Power Smash 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shors2k2" board="naomi">
+    <title>Star Horse 2002 (sound, Export/Taiwan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="anpanman2" board="naomi">
+    <title>Soreike! Anpanman Popcorn Koujou 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="anpanman2a" parent="anpanman2" board="naomi">
+    <title>Soreike! Anpanman Popcorn Koujou 2 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushikeo" parent="mushike" board="naomi">
+    <title>Mushiking The King Of Beetle (2K3 2ND Ver. 1.002-, World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushikk" parent="mushike" board="naomi">
+    <title>Mushiking The King Of Beetle (2K3 2ND Ver. 1.000-, Korea)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushi2k3" board="naomi">
+    <title>Mushiking The King Of Beetle (2K3 2ND, Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="18wheelr" board="naomi">
+    <title>18 Wheeler (deluxe, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="18wheelro" parent="18wheelr" board="naomi">
+    <title>18 Wheeler (deluxe)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="18wheelrt" parent="18wheelr" board="naomi">
+    <title>18 Wheeler (deluxe, Rev T)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="18wheels" parent="18wheelr" board="naomi">
+    <title>18 Wheeler (standard)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="18wheelu" parent="18wheelr" board="naomi">
+    <title>18 Wheeler (upright)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="alpilot" board="naomi">
+    <title>Airline Pilots (World, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="alpilotj" board="naomi">
+    <title>Airline Pilots (Japan, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="alienfnt" board="naomi">
+    <title>Alien Front (Rev T)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="alienfnta" parent="alienfnt" board="naomi">
+    <title>Alien Front (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="capsnk" board="naomi">
+    <title>Capcom vs. SNK Millennium Fight 2000 (Rev C)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="capsnka" parent="capsnk" board="naomi">
+    <title>Capcom vs. SNK Millennium Fight 2000 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="capsnkb" parent="capsnk" board="naomi">
+    <title>Capcom vs. SNK Millennium Fight 2000</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="crackndj" board="naomi">
+    <title>Crackin&#x27; DJ</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="crakndj2" board="naomi">
+    <title>Crackin&#x27; DJ Part 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="crzytaxi" board="naomi">
+    <title>Crazy Taxi</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="csmash" board="naomi">
+    <title>Cosmic Smash (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="csmasho" parent="csmash" board="naomi">
+    <title>Cosmic Smash</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="cspike" board="naomi">
+    <title>Cannon Spike / Gun Spike</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="deathcoxj" parent="deathcox" board="naomi">
+    <title>Death Crimson OX (Japan, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="deathcox" board="naomi">
+    <title>Death Crimson OX (USA)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="deathcoxo" parent="deathcox" board="naomi">
+    <title>Death Crimson OX (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="derbyoc" board="naomi">
+    <title>Derby Owners Club (Japan, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="derbyoc2" board="naomi">
+    <title>Derby Owners Club II Ver.2.1 (Japan, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="doa2" parent="doa2m" board="naomi">
+    <title>Dead or Alive 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="doa2a" parent="doa2m" board="naomi">
+    <title>Dead or Alive 2 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="doa2m" board="naomi">
+    <title>Dead or Alive 2 Millennium</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dybb99" board="naomi">
+    <title>Dynamite Baseball &#x27;99 / World Series &#x27;99</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dybbnao" board="naomi">
+    <title>Dynamite Baseball NAOMI</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="f355" board="naomi">
+    <title>Ferrari F355 Challenge (deluxe)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="f355twin" board="naomi">
+    <title>Ferrari F355 Challenge (twin)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="f355twinp" parent="f355twin" board="naomi">
+    <title>Ferrari F355 Challenge (twin, preview)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="f355twn2" board="naomi">
+    <title>Ferrari F355 Challenge 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="ggram2" board="naomi">
+    <title>Giant Gram: All Japan Pro Wrestling 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggx" board="naomi">
+    <title>Guilty Gear X</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="gundmct" board="naomi">
+    <title>Mobile Suit Gundam: Federation vs. Zeon</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="gunsur2" board="naomi">
+    <title>Gun Survivor 2 Biohazard Code: Veronica (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="gunsur2j" parent="gunsur2" board="naomi">
+    <title>Gun Survivor 2 Biohazard Code: Veronica (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="gwing2" board="naomi">
+    <title>Giga Wing 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="hmgeo" board="naomi">
+    <title>Heavy Metal: Geomatrix</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="inunoos" board="naomi">
+    <title>Inu no Osanpo / Dog Walking</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="jambo" board="naomi">
+    <title>Jambo! Safari</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="mazan" board="naomi">
+    <title>Mazan: Flash of the Blade (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="mazanu" parent="mazan" board="naomi">
+    <title>Mazan: Flash of the Blade (US)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="mazanj" parent="mazan" board="naomi">
+    <title>Mazan: Flash of the Blade (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="mvsc2u" parent="mvsc2" board="naomi">
+    <title>Marvel vs. Capcom 2 New Age of Heroes (USA)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ninjaslt" board="naomi">
+    <title>Ninja Assault (World, NJA2 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ninjaslta" parent="ninjaslt" board="naomi">
+    <title>Ninja Assault (Asia, NJA4 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ninjasltj" parent="ninjaslt" board="naomi">
+    <title>Ninja Assault (Japan, NJA1 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ninjasltu" parent="ninjaslt" board="naomi">
+    <title>Ninja Assault (US, NJA3 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="otrigger" board="naomi">
+    <title>OutTrigger</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="pjustica" parent="pjustic" board="naomi">
+    <title>Project Justice / Moero! Justice Gakuen (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="pjustic" board="naomi">
+    <title>Project Justice / Moero! Justice Gakuen</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="pstone" board="naomi">
+    <title>Power Stone</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="pstone2" board="naomi">
+    <title>Power Stone 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="pstone2b" parent="pstone2" board="naomi">
+    <title>Power Stone 2 (bootleg)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="puyoda" board="naomi">
+    <title>Puyo Puyo Da!</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ringout" board="naomi">
+    <title>Ring Out 4x4 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ringouto" parent="ringout" board="naomi">
+    <title>Ring Out 4x4</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="samba" board="naomi">
+    <title>Samba De Amigo (Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sambaa" parent="samba" board="naomi">
+    <title>Samba De Amigo (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sambap" parent="samba" board="naomi">
+    <title>Samba De Amigo (USA, prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="samba2k" board="naomi">
+    <title>Samba de Amigo ver. 2000 (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sgtetris" board="naomi">
+    <title>Sega Tetris</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="smlg99" board="naomi">
+    <title>World Series 99 / Super Major League 99</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="slasho" board="naomi">
+    <title>Slashout</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="spawn" board="naomi">
+    <title>Spawn: In the Demon&#x27;s Hand</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sstrkfgt" board="naomi">
+    <title>Sega Strike Fighter</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="sstrkfgta" parent="sstrkfgt" board="naomi">
+    <title>Sega Strike Fighter (no training mode)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="suchie3" board="naomi">
+    <title>Idol Janshi Suchie-Pai 3</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="tduno" board="naomi">
+    <title>Touch de Uno! / Unou Nouryoku Check Machine</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="tokyobus" board="naomi">
+    <title>Tokyo Bus Guide</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="toukon4" board="naomi">
+    <title>Shin Nihon Pro Wrestling Toukon Retsuden 4 Arcade Edition (Japan, TRF1 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="toyfight" board="naomi">
+    <title>Toy Fighter</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="virnbao" board="naomi">
+    <title>Virtua NBA</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="virnbap" board="naomi">
+    <title>Virtua NBA (prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="virnbapa" board="naomi">
+    <title>Virtua NBA (prototype, 15.11)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vonot" board="naomi">
+    <title>Virtual-On Oratorio Tangram M.S.B.S. Ver. 5.66</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vs2_2k" board="naomi">
+    <title>Virtua Striker 2 Ver. 2000 (Rev C)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vs2_2ko" parent="vs2_2k" board="naomi">
+    <title>Virtua Striker 2 Ver. 2000</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vtennis" board="naomi">
+    <title>Virtua Tennis / Power Smash</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wrungpo" board="naomi">
+    <title>Wave Runner GP (USA, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="wldkicks" board="naomi">
+    <title>World Kicks (World, WK2 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wldkicksj" parent="wldkicks" board="naomi">
+    <title>World Kicks (Japan, WK1 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wldkicksu" parent="wldkicks" board="naomi">
+    <title>World Kicks (US, WK3 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wldkickspj" parent="wldkicks" board="naomi">
+    <title>World Kicks (PCB, Japan, WKC1 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wldkickspw" parent="wldkicks" board="naomi">
+    <title>World Kicks (PCB, World, WKC2 Ver.A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wwfroyal" board="naomi">
+    <title>WWF Royal Rumble</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="zerogu2" board="naomi">
+    <title>Zero Gunner 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="zombrvn" board="naomi">
+    <title>Zombie Revenge (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="zombrvno" parent="zombrvn" board="naomi">
+    <title>Zombie Revenge</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="zombrvne" parent="zombrvn" board="naomi">
+    <title>Zombie Revenge (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="hopper" board="naomi">
+    <title>SWP Hopper Board</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ntvmys" board="naomi">
+    <title>Nittere Shiki! Mirai Yosou Studio / NTV Future Forecast Studio</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ausfache" board="naomi">
+    <title>Akatsuki Blitzkampf Ausf. Achse</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="asndynmt" board="naomi">
+    <title>Asian Dynamite / Dynamite Deka EX</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="asndynmto" parent="asndynmt" board="naomi">
+    <title>Asian Dynamite / Dynamite Deka EX (older)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="illvelo" board="naomi">
+    <title>Illvelo (Illmatic Envelope)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="manicpnc" board="naomi">
+    <title>Manic Panic Ghosts!</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mamonoro" board="naomi">
+    <title>Mamoru-kun wa Norowarete Shimatta!</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mbaa" board="naomi">
+    <title>Melty Blood Actress Again (Ver. A, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mbaao" parent="mbaa" board="naomi">
+    <title>Melty Blood Actress Again</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushi2eo" parent="mushik2e" board="naomi">
+    <title>Mushiking The King Of Beetles - Mushiking II / III / III+ (World, Ver. 1.001)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushik2e" board="naomi">
+    <title>Mushiking The King Of Beetles - Mushiking II / III / III+ (World, Ver. 2.001)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushik4e" board="naomi">
+    <title>Mushiking The King Of Beetles - Mushiking IV / V / VI (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushik4t" parent="mushik4e" board="naomi">
+    <title>Mushiking The King Of Beetles - Mushiking IV / V / VI (Taiwan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushi2k61" board="naomi">
+    <title>Mushiking The King Of Beetles 2006 First (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushi2k62" board="naomi">
+    <title>Mushiking The King Of Beetles 2006 Second (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="pokasuka" parent="manicpnc" board="naomi">
+    <title>Pokasuka Ghost!</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="radirgyn" board="naomi">
+    <title>Radirgy Noa</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="rhytngk" board="naomi">
+    <title>Rhythm Tengoku</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sl2007" board="naomi">
+    <title>Shooting Love 2007</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="zunou" board="naomi">
+    <title>Touch De Zunou (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsepr" board="naomi">
+    <title>Star Horse Progress Returns (satellite)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="azumanga" board="naomi">
+    <title>Azumanga Daioh Puzzle Bobble</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="bdrdown" board="naomi">
+    <title>Border Down</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="cfield" board="naomi">
+    <title>Chaos Field</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="chocomk" board="naomi">
+    <title>Musapey&#x27;s Choco Marker (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="cleoftp" board="naomi">
+    <title>Cleopatra Fortune Plus</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="confmiss" board="naomi">
+    <title>Confidential Mission</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="cvsgd" board="naomi">
+    <title>Capcom vs. SNK Millennium Fight 2000 Pro (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="cvs2" board="naomi">
+    <title>Capcom vs. SNK 2 Mark Of The Millennium 2001 (USA)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="cvs2mf" parent="cvs2" board="naomi">
+    <title>Capcom vs. SNK 2 Millionaire Fighting 2001 (Japan, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dragntr" board="naomi">
+    <title>Dragon Treasure (Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dragntra" parent="dragntr" board="naomi">
+    <title>Dragon Treasure (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dragntr2" board="naomi">
+    <title>Dragon Treasure 2 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dragntr3" board="naomi">
+    <title>Dragon Treasure 3 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dygolf" board="naomi">
+    <title>Virtua Golf / Dynamic Golf</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggxx" board="naomi">
+    <title>Guilty Gear XX</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggxxac" board="naomi">
+    <title>Guilty Gear XX Accent Core</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggxxrl" board="naomi">
+    <title>Guilty Gear XX #Reload (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggxxrlo" parent="ggxxrl" board="naomi">
+    <title>Guilty Gear XX #Reload</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggxxsla" board="naomi">
+    <title>Guilty Gear XX Slash (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="gundmgd" board="naomi">
+    <title>Mobile Suit Gundam: Federation vs. Zeon</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="gundmxgd" board="naomi">
+    <title>Mobile Suit Gundam: Federation vs. Zeon DX</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ikaruga" board="naomi">
+    <title>Ikaruga</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="jingystm" board="naomi">
+    <title>Jingi Storm - The Arcade</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="karous" board="naomi">
+    <title>Karous</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="keyboard" board="naomi">
+    <title>La Keyboard</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kurucham" board="naomi">
+    <title>Kurukuru Chameleon</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="lupinsho" board="naomi">
+    <title>Lupin The Third - The Shooting (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="lupinshoo" parent="lupinsho" board="naomi">
+    <title>Lupin The Third - The Shooting</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="luptype" board="naomi">
+    <title>Lupin The Third - The Typing</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="meltyb" board="naomi">
+    <title>Melty Blood Act Cadenza (Ver. B2)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="meltybld" board="naomi">
+    <title>Melty Blood Act Cadenza (Ver. A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="meltyblo" parent="meltybld" board="naomi">
+    <title>Melty Blood Act Cadenza</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="meltybo" parent="meltyb" board="naomi">
+    <title>Melty Blood Act Cadenza (Ver. B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="moeru" board="naomi">
+    <title>Moeru Casinyo</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mok" board="naomi">
+    <title>The Maze of the Kings</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="monkeyba" board="naomi">
+    <title>Monkey Ball</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="psyvar2" board="naomi">
+    <title>Psyvariar 2 - The Will To Fabricate</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="puyofev" board="naomi">
+    <title>Puyo Pop Fever (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="puyofevj" parent="puyofev" board="naomi">
+    <title>Puyo Puyo Fever (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="quizqgd" board="naomi">
+    <title>Quiz Keitai Q mode</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="radirgy" board="naomi">
+    <title>Radirgy (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="radirgyo" parent="radirgy" board="naomi">
+    <title>Radirgy</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="senko" board="naomi">
+    <title>Senko no Ronde (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="senkoo" parent="senko" board="naomi">
+    <title>Senko no Ronde</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="senkosp" board="naomi">
+    <title>Senko no Ronde Special</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sfz3ugd" board="naomi">
+    <title>Street Fighter Zero 3 Upper</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shaktam" board="naomi">
+    <title>Shakatto Tambourine (Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shaktamb" board="naomi">
+    <title>Shakatto Tambourine Cho Powerup Chu (2K1 AUT)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shaktmsp" board="naomi">
+    <title>Shakatto Tambourine Motto Norinori Shinkyoku Tsuika (2K1 SPR)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shikgam2" board="naomi">
+    <title>Shikigami no Shiro II / The Castle of Shikigami II</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="slashout" board="naomi">
+    <title>Slashout</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="spkrbtl" board="naomi">
+    <title>Spikers Battle</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sprtjam" board="naomi">
+    <title>Sports Jam</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ss2005" board="naomi">
+    <title>Super Shanghai 2005 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ss2005o" parent="ss2005" board="naomi">
+    <title>Super Shanghai 2005</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="starseek" board="naomi">
+    <title>Doki Doki Idol Star Seeker</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="takoron" board="naomi">
+    <title>Noukone Puzzle Takoron</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="tetkiwam" board="naomi">
+    <title>Tetris Kiwamemichi</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="trgheart" board="naomi">
+    <title>Trigger Heart Exelica (Ver. A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="trghearto" parent="trgheart" board="naomi">
+    <title>Trigger Heart Exelica</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="trizeal" board="naomi">
+    <title>Trizeal</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="undefeat" board="naomi">
+    <title>Under Defeat</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="usagiym" board="naomi">
+    <title>Usagi - Yamashiro Mahjong Hen</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vathlete" board="naomi">
+    <title>Virtua Athletics / Virtua Athlete</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vtennis2" board="naomi">
+    <title>Virtua Tennis 2 / Power Smash 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vtennisg" board="naomi">
+    <title>Virtua Tennis / Power Smash</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wsbbgd" board="naomi">
+    <title>World Series Baseball / Super Major League</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mj1" board="naomi">
+    <title>Sega Yonin Uchi Mahjong MJ (Update Disc Ver.1.008, Japan) (CDP-10002B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf116" board="naomi">
+    <title>World Club Champion Football Serie A 2001-2002</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf1dup" board="naomi">
+    <title>World Club Champion Football Serie A 2001-2002 DIMM FIRM Ver.3.03</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf212e" board="naomi">
+    <title>World Club Champion Football Serie A 2002-2003 (Italy)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf234j" board="naomi">
+    <title>World Club Champion Football Serie A 2002-2003 (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf310j" board="naomi">
+    <title>World Club Champion Football European Clubs 2004-2005 (Asia)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf331e" parent="wccf322e" board="naomi">
+    <title>World Club Champion Football European Clubs 2004-2005 v1.1 (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf322e" board="naomi">
+    <title>World Club Champion Football European Clubs 2004-2005 (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf331j" parent="wccf341j" board="naomi">
+    <title>World Club Champion Football European Clubs 2004-2005 v1.1 (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf341j" board="naomi">
+    <title>World Club Champion Football European Clubs 2004-2005 (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf400j" board="naomi">
+    <title>World Club Champion Football European Clubs 2005-2006 (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wccf420e" board="naomi">
+    <title>World Club Champion Football European Clubs 2005-2006 (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vstrik3co" parent="vstrik3c" board="naomi2">
+    <title>Virtua Striker 3 (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vstrik3c" board="naomi2">
+    <title>Virtua Striker 3 (World, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wldrider" board="naomi2">
+    <title>Wild Riders</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="vf4cart" board="naomi2">
+    <title>Virtua Fighter 4 (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kingrt66" board="naomi2">
+    <title>The King of Route 66 (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="kingrt66p" parent="kingrt66" board="naomi2">
+    <title>The King of Route 66 (prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="soulsurf" board="naomi2">
+    <title>Soul Surfer (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4evoct" board="naomi2">
+    <title>Virtua Fighter 4 Evolution (World)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="clubkrto" parent="clubkrt" board="naomi2">
+    <title>Club Kart: European Session</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkrta" parent="clubkrt" board="naomi2">
+    <title>Club Kart: European Session (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkrtc" parent="clubkrt" board="naomi2">
+    <title>Club Kart: European Session (Rev C)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkrt" board="naomi2">
+    <title>Club Kart: European Session (Rev D)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkprz" board="naomi2">
+    <title>Club Kart Prize (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkpzb" board="naomi2">
+    <title>Club Kart Prize (Ver. B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkpzbp" parent="clubkpzb" board="naomi2">
+    <title>Club Kart Prize (Ver. B prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubk2k3" board="naomi2">
+    <title>Club Kart: European Session (2003, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubk2kp" parent="clubk2k3" board="naomi2">
+    <title>Club Kart: European Session (2003, prototype, set 1)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubk2kpa" parent="clubk2k3" board="naomi2">
+    <title>Club Kart: European Session (2003, prototype, set 2)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="sgdrvsim" board="naomi2">
+    <title>Sega Driving Simulator</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vstrik3" board="naomi2">
+    <title>Virtua Striker 3</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4o" parent="vf4" board="naomi2">
+    <title>Virtua Fighter 4</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4b" parent="vf4" board="naomi2">
+    <title>Virtua Fighter 4 (Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4" board="naomi2">
+    <title>Virtua Fighter 4 (Ver. C)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="beachspi" board="naomi2">
+    <title>Beach Spikers</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="initd" board="naomi2">
+    <title>Initial D Arcade Stage (Japan, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdo" parent="initd" board="naomi2">
+    <title>Initial D Arcade Stage (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="vf4evo" board="naomi2">
+    <title>Virtua Fighter 4 Evolution (Japan, Ver. B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4evob" parent="vf4evo" board="naomi2">
+    <title>Virtua Fighter 4 Evolution (Japan, Ver. B, GDS-0024B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4evoa" parent="vf4evo" board="naomi2">
+    <title>Virtua Fighter 4 Evolution (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="initdexp" board="naomi2">
+    <title>Initial D Arcade Stage (Export, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdexpo" parent="initdexp" board="naomi2">
+    <title>Initial D Arcade Stage (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv2j" board="naomi2">
+    <title>Initial D Arcade Stage 2 (Japan, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv2jo" parent="initdv2j" board="naomi2">
+    <title>Initial D Arcade Stage 2 (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv2ja" parent="initdv2j" board="naomi2">
+    <title>Initial D Arcade Stage 2 (Japan, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv2e" parent="initdv2j" board="naomi2">
+    <title>Initial D Arcade Stage 2 (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkcyco" parent="clubkcyc" board="naomi2">
+    <title>Club Kart for Cycraft</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="clubkcyc" board="naomi2">
+    <title>Club Kart for Cycraft (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv3j" board="naomi2">
+    <title>Initial D Arcade Stage 3 (Japan, Rev C)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv3jb" parent="initdv3j" board="naomi2">
+    <title>Initial D Arcade Stage 3 (Japan, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="initdv3e" board="naomi2">
+    <title>Initial D Arcade Stage 3 (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="vf4tuned" board="naomi2">
+    <title>Virtua Fighter 4 Final Tuned (Ver. B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4tunedd" parent="vf4tuned" board="naomi2">
+    <title>Virtua Fighter 4 Final Tuned (Ver. A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vf4tuneda" parent="vf4tuned" board="naomi2">
+    <title>Virtua Fighter 4 Final Tuned (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kick4csh" board="naomi">
+    <title>Kick '4' Cash (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushikc" parent="mushik2e" board="naomi">
+    <title>Mushiking The King Of Beetle (2K3 2ND Ver. 1.000-, China)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushik2k" parent="mushik2e" board="naomi">
+    <title>Mushiking The King Of Beetles - Mushiking II / III / III+ (Ver. 1.000-) (Korea)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="derbyo2k" board="naomi">
+    <title>Derby Owners Club 2000 Ver.2 (Japan, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="derbyocw" board="naomi">
+    <title>Derby Owners Club World Edition EX (Rev D)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="drbyocwa" parent="derbyocw" board="naomi">
+    <title>Derby Owners Club World Edition (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="drbyocwb" parent="derbyocw" board="naomi">
+    <title>Derby Owners Club World Edition (Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="drbyocwc" parent="derbyocw" board="naomi">
+    <title>Derby Owners Club World Edition (Rev C)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="drbyocwt" parent="derbyocw" board="naomi">
+    <title>Derby Owners Club World Edition (Rev T)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="hotd2" board="naomi">
+    <title>The House of the Dead 2 (USA)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="hotd2o" parent="hotd2" board="naomi">
+    <title>The House of the Dead 2</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="hotd2e" parent="hotd2" board="naomi">
+    <title>The House of the Dead 2 (Export)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="hotd2p" parent="hotd2" board="naomi">
+    <title>The House of the Dead 2 (prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="marstv" board="naomi">
+    <title>Kasei Channel Mars TV</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushi2k4" board="naomi">
+    <title>Mushiking The King Of Beetles 2004 Second (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushi2k5" board="naomi">
+    <title>Mushiking The King Of Beetles 2005 First (Japan)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="mushikep" parent="mushike" board="naomi">
+    <title>Mushiking The King Of Beetle (MUSHIUSA '04 1ST, Prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="oinori" board="naomi">
+    <title>Oinori-daimyoujin Matsuri</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shangril" board="naomi">
+    <title>Dengen Tenshi Taisen Janshi Shangri-la</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorse" board="naomi">
+    <title>Star Horse (satellite)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsel" parent="shorse" board="naomi">
+    <title>Star Horse (live and backup)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsem" parent="shorse" board="naomi">
+    <title>Star Horse (main screens)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsep" board="naomi">
+    <title>Star Horse Progress (satellite, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsepb" parent="shorsep" board="naomi">
+    <title>Star Horse Progress (backup data)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsepl" parent="shorsep" board="naomi">
+    <title>Star Horse Progress (live, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorsepm" parent="shorsep" board="naomi">
+    <title>Star Horse Progress (main screens, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shorseps" parent="shorsep" board="naomi">
+    <title>Star Horse Progress (sound &amp; backup, Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shors2k1" board="naomi">
+    <title>Star Horse 2001 (satellite, Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shors2k2m" board="naomi">
+    <title>Star Horse 2002 (main screens)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shors2k2s" board="naomi">
+    <title>Star Horse 2002 (sound and backup)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="shors2k2l" board="naomi">
+    <title>Star Horse 2002 (live)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="smarinef" board="naomi">
+    <title>Sega Marine Fishing</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="totd" board="naomi">
+    <title>The Typing of the Dead (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="totdo" parent="totd" board="naomi">
+    <title>The Typing of the Dead</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="virnba" board="naomi">
+    <title>Virtua NBA (USA)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="wrungp" board="naomi">
+    <title>Wave Runner GP</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="dygolfp" parent="dygolf" board="naomi">
+    <title>Virtua Golf / Dynamic Golf (prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="puyofevp" parent="puyofev" board="naomi">
+    <title>Puyo Puyo Fever (Prototype)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="inidv3cy" board="naomi2">
+    <title>Initial D Arcade Stage 3 Cycraft Edition (Rev B)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="inidv3ca" parent="inidv3cy" board="naomi2">
+    <title>Initial D Arcade Stage 3 Cycraft Edition (Rev A)</title>
+    <manufacturer>Sega</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <!-- ===================================================================
+       Sammy Atomiswave, run by the Flycast core as well. Generated from
+       the same list; these need awbios.zip beside the NAOMI BIOS sets.
+       =================================================================== -->
+  <game name="anmlbskt" board="atomiswave">
+    <title>Animal Basket</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="anmlbskta" parent="anmlbskt" board="atomiswave">
+    <title>Animal Basket (19 Jan 2005)</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="basschal" board="atomiswave">
+    <title>Sega Bass Fishing Challenge (Ver. A)</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="basschalo" parent="basschal" board="atomiswave">
+    <title>Sega Bass Fishing Challenge</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="blokpong" board="atomiswave">
+    <title>Block Pong-Pong</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="claychal" board="atomiswave">
+    <title>Sega Clay Challenge</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="demofist" board="atomiswave">
+    <title>Demolish Fist</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dirtypig" board="atomiswave">
+    <title>Dirty Pigskin Football</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="dolphin" board="atomiswave">
+    <title>Dolphin Blue</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="fotns" board="atomiswave">
+    <title>Fist Of The North Star</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ftspeed" board="atomiswave">
+    <title>Faster Than Speed</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="ggisuka" board="atomiswave">
+    <title>Guilty Gear Isuka</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ggx15" board="atomiswave">
+    <title>Guilty Gear X ver. 1.5</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kofnw" board="atomiswave">
+    <title>The King of Fighters Neowave</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kofnwj" parent="kofnw" board="atomiswave">
+    <title>The King of Fighters Neowave (Japan)</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kofxi" board="atomiswave">
+    <title>The King of Fighters XI</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="kov7sprt" board="atomiswave">
+    <title>Knights of Valour - The Seven Spirits</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="maxspeed" board="atomiswave">
+    <title>Maximum Speed</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="vehicle"/>
+    </inputs>
+    <analog>
+      <channel index="0" control="steer" rest="0x80"/>
+      <channel index="1" control="accel" rest="0x00"/>
+      <channel index="2" control="brake" rest="0x00"/>
+    </analog>
+  </game>
+
+  <game name="mslug6" board="atomiswave">
+    <title>Metal Slug 6</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ngbc" board="atomiswave">
+    <title>NeoGeo Battle Coliseum</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="ngbcj" parent="ngbc" board="atomiswave">
+    <title>NeoGeo Battle Coliseum (Japan)</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="rangrmsn" board="atomiswave">
+    <title>Ranger Mission</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="rumblef" board="atomiswave">
+    <title>The Rumble Fish</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="rumblefp" parent="rumblef" board="atomiswave">
+    <title>The Rumble Fish (prototype)</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="rumblef2" board="atomiswave">
+    <title>The Rumble Fish 2</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="rumblf2p" parent="rumblef2" board="atomiswave">
+    <title>The Rumble Fish 2 (prototype)</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="salmankt" board="atomiswave">
+    <title>Net Select: Salaryman Kintaro</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="samsptk" board="atomiswave">
+    <title>Samurai Shodown VI</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sprtshot" board="atomiswave">
+    <title>Sports Shooting USA</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="sushibar" board="atomiswave">
+    <title>Sushi Bar</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="vfurlong" board="atomiswave">
+    <title>Net Select Horse Racing: Victory Furlong</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="waidrive" board="atomiswave">
+    <title>WaiWai Drive</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="xtrmhunt" board="atomiswave">
+    <title>Extreme Hunting</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
+  <game name="xtrmhnt2" board="atomiswave">
+    <title>Extreme Hunting 2</title>
+    <manufacturer>Sammy</manufacturer>
+    <inputs>
+      <input type="common"/>
+      <input type="joystick1"/>
+      <input type="joystick2"/>
+      <input type="buttons3"/>
+    </inputs>
+  </game>
+
 </games>

@@ -102,16 +102,43 @@ u32 FramePacer::wait()
     // fast to recover it.
     const u64 limit = m_next_ns + static_cast<u64>(kMaxLagFrames) * m_period_ns;
     if (now > limit) {
+        m_busy_wait    = true;
+        m_light_frames = 0;
         const u32 written_off = static_cast<u32>((now - m_next_ns) / m_period_ns);
         m_next_ns             = now + m_period_ns;
         account_for_frame();
         return written_off;
     }
 
+    // A frame that left little of its period is a heavy one. Sleeping through
+    // what is left tells a power-saving CPU that the core has room to spare:
+    // a Steam Deck holds it at 2.4 GHz of its 3.5 for as long as the thread
+    // sleeps a couple of milliseconds a frame, and the next heavy frame then
+    // takes 40% longer and misses its deadline. Such frames wait out the rest
+    // of the period awake. A light scene goes back to sleeping.
+    const u64 left = now < m_next_ns ? m_next_ns - now : 0;
+    if (left * 100 < m_period_ns * kBusyBelowPercent) {
+        m_busy_wait    = true;
+        m_light_frames = 0;
+    } else if (left * 100 > m_period_ns * kSleepAbovePercent) {
+        if (m_busy_wait && ++m_light_frames >= kLightFramesToSleep) {
+            m_busy_wait = false;
+        }
+    } else {
+        m_light_frames = 0;
+    }
+
     if (now < m_next_ns) {
-        // SDL sleeps for the bulk of the wait and spins out the last fraction;
-        // a millisecond-granularity sleep would visibly skew the rate.
-        SDL_DelayPrecise(m_next_ns - now);
+        if (kBusyWaitOnThisHost && m_busy_wait) {
+            while (SDL_GetTicksNS() < m_next_ns) {
+                SDL_CPUPauseInstruction();
+            }
+        } else {
+            // SDL sleeps for the bulk of the wait and spins out the last
+            // fraction; a millisecond-granularity sleep would visibly skew the
+            // rate.
+            SDL_DelayPrecise(m_next_ns - now);
+        }
     }
 
     // Advanced by exactly one period, not recomputed from the clock, so the

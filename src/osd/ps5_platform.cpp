@@ -402,6 +402,52 @@ long pathconf(const char* path, int name)
     return -1;
 }
 
+// What the Flycast core refers to and the console's libc does not have: the
+// per-thread locale its log formatting sets, the pseudo-terminal of its serial
+// port, and the interface names of its UPnP discovery. None is used by the
+// arcade boards; each answers as a system without the feature would.
+locale_t uselocale(locale_t locale)
+{
+    static_cast<void>(locale);
+    return nullptr;
+}
+
+int grantpt(int fd)
+{
+    static_cast<void>(fd);
+    errno = ENOSYS;
+    return -1;
+}
+
+int unlockpt(int fd)
+{
+    static_cast<void>(fd);
+    errno = ENOSYS;
+    return -1;
+}
+
+char* ptsname(int fd)
+{
+    static_cast<void>(fd);
+    errno = ENOSYS;
+    return nullptr;
+}
+
+unsigned int if_nametoindex(const char* name)
+{
+    static_cast<void>(name);
+    errno = ENXIO;
+    return 0;
+}
+
+char* if_indextoname(unsigned int index, char* name)
+{
+    static_cast<void>(index);
+    static_cast<void>(name);
+    errno = ENXIO;
+    return nullptr;
+}
+
 // The title CRT (PS5_Vulkan's app_crt.cpp) calls this when main returns.
 // exit() and returning from _start both kill a title, and the console then
 // reports a crash; a title ends by asking the shell to close it, which happens

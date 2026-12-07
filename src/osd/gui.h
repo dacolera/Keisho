@@ -292,7 +292,7 @@ public:
     struct PickerEntry {
         std::string name;   ///< MAME short name: launch key + cache key.
         std::string title;
-        std::string system; ///< "Model 1", "Model 2" or "Model 3": the list groups by it
+        std::string system; ///< "Model 1", "Model 2", "Model 3", "NAOMI", "NAOMI 2" or "Atomiswave": the list groups by it
         std::string year;
         std::string manufacturer;
         std::string description;
@@ -395,11 +395,18 @@ private:
     void draw_calibration_markers(const class Input* input);
     void draw_sinden_border(const Config& config);
 
+    /// The systems of the wheel and the list: Model 1, 2, 3, NAOMI, NAOMI 2,
+    /// Atomiswave.
+    static constexpr int kSystemCount = 6;
+
     enum class DirPickerTarget {
         None,
         Model1RomDir,
         Model2RomDir,
         Model3RomDir,
+        NaomiRomDir,
+        Naomi2RomDir,
+        AtomiswaveRomDir,
         Model1ArtworkDir,
         Model2ArtworkDir,
         Model3ArtworkDir,
@@ -661,7 +668,7 @@ private:
     float                      m_picker_art_timer = 0.0f;
     int                        m_picker_art_index = 0;
     char                       m_picker_search[64] = {};     ///< the search typed
-    int                        m_picker_system     = 0;      ///< 0 all, else Model 1, 2 or 3
+    int                        m_picker_system     = 0;      ///< 0 all, else 1..kSystemCount
     bool                       m_picker_focus_search = false; ///< a letter was typed: the field takes it
     bool                       m_picker_searching    = false; ///< the search field is being typed in
     bool                       m_picker_drop_search  = false; ///< Escape: leave the field
@@ -697,8 +704,8 @@ private:
         u64   handle = 0;
         float w = 0.0f, h = 0.0f;
     };
-    std::array<SystemArt, 3> m_system_art{};
-    std::array<SystemArt, 3> m_system_logo{};  ///< systems/model1_logo.png ...: the badge on the card
+    std::array<SystemArt, kSystemCount> m_system_art{};
+    std::array<SystemArt, kSystemCount> m_system_logo{};  ///< systems/model1_logo.png ...: the badge on the card
     bool                     m_system_art_tried = false;
     SystemArt                m_boot_logo{};          ///< branding/boot_logo.png: the splash lockup
     bool                     m_boot_logo_tried = false;

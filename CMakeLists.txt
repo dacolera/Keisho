@@ -92,9 +92,15 @@ else()
     set(SM2_DEFAULT_GL_DESKTOP ON)
     set(SM2_DEFAULT_GL_ES      OFF)
 endif()
-# The name the build shows (splash, window title, menus). Each port has its
-# own: PSModelX on the PS5, ModelDeckX on the Steam Deck.
-set(SM2_BRAND_NAME "PSModelX" CACHE STRING "Name shown by this build")
+# The name the build shows (splash, window title, menus). Each edition has its
+# own: ModelX on Linux, PSModelX on the PS5, and ModelDeckX on the Steam Deck,
+# whose build passes it.
+if(SM2_PS5_TITLE)
+    set(SM2_DEFAULT_BRAND_NAME "PSModelX")
+else()
+    set(SM2_DEFAULT_BRAND_NAME "ModelX")
+endif()
+set(SM2_BRAND_NAME "${SM2_DEFAULT_BRAND_NAME}" CACHE STRING "Name shown by this build")
 add_compile_definitions(SM2_BRAND="${SM2_BRAND_NAME}")
 
 # Core only: the emulated machines and a headless benchmark, without SDL, the
@@ -106,6 +112,10 @@ if(SM2_CORE_ONLY)
     set(SM2_DEFAULT_GL_ES      OFF)
 endif()
 option(SM2_BUILD_VULKAN         "Build the Vulkan backend"                 OFF)
+# NAOMI and NAOMI 2, on the Flycast core in 3rdparty/flycast. The core draws
+# on the Vulkan backend's device, so it needs SM2_BUILD_VULKAN.
+option(SM2_BUILD_FLYCAST        "Build the Flycast core (NAOMI, NAOMI 2)"   OFF)
+option(SM2_FLYCAST_STATIC       "Link the Flycast core into the executable" OFF)
 # Present through an SDL_Renderer with the software renderer, for targets with
 # no GPU API (a jailbroken PS5). Off elsewhere: the GPU backends present better.
 option(SM2_BUILD_SDL_RENDERER   "Build the SDL_Renderer presenter (no GPU)" OFF)
