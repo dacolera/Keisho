@@ -169,9 +169,16 @@ namespace {
 namespace {
 
 /// GET `url` into `out`; true on a 2xx with a body. Time-bounded and non-fatal.
-[[nodiscard]] bool http_get(const std::string& url, std::string* out)
+/// It gives up when `stop` becomes true, so stopping the scraper does not wait
+/// for a server that is not answering. `status`, when given, is the HTTP one.
+[[nodiscard]] bool http_get(const std::string& url, std::string* out, const std::atomic<bool>& stop,
+                            long* status = nullptr)
 {
-    return http::get(url, out).ok && !out->empty();
+    http::Options options;
+    options.cancel = &stop;
+    const http::Result result = http::get(url, out, options);
+    if (status != nullptr) *status = result.status;
+    return result.ok && !out->empty();
 }
 
 }  // namespace
@@ -301,7 +308,14 @@ void Scraper::run()
             "https://adb.arcadeitalia.net/service_scraper.php?ajax=query_mame&lang=en"
             "&game_name=" + entry.name;
         std::string body;
-        if (!http_get(meta_url, &body)) {
+        long status = 0;
+        if (!http_get(meta_url, &body, m_stop, &status)) {
+            if (status == 429) {
+                // The server asked for fewer requests: the rest waits for the
+                // next run instead of being asked for one by one now.
+                SM2_INFO("scraper: the server is limiting requests; the rest waits for the next start");
+                break;
+            }
             continue;  // transient failure: no marker, retry next run
         }
 
@@ -336,7 +350,7 @@ void Scraper::run()
                     url.replace(r, 8, "resize=400");
                 }
                 std::string image_bytes;
-                if (http_get(url, &image_bytes) && image_bytes.size() > 64) {
+                if (http_get(url, &image_bytes, m_stop) && image_bytes.size() > 64) {
                     const std::string file =
                         entry.name + "." + kind.suffix + ".png";
                     std::ofstream img(std::filesystem::path(m_artwork_dir) / file,
