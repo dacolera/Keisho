@@ -33,9 +33,6 @@ jobs:
       KEISHO_REPO: ${{ github.repository }}
       BRANCH: ${{ github.ref_name }}
       MESSAGE: ${{ github.event.head_commit.message }}
-      # Until every console runs a build that reads the release's zip: the
-      # files are published one by one as well, as the older builds fetch them.
-      KEISHO_RELEASE_LOOSE: 1
     steps:
       - name: Build, sign and publish
         shell: bash
