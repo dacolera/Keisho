@@ -119,6 +119,18 @@ dist=$build/dist/PPSA99640
 
 # --- lay the channel out and sign it ----------------------------------------
 out=$tree/build-ps5-release/channel
+# A channel whose release is not a zip yet is read by builds that fetch each
+# file on its own: this one release carries the files both ways, so that they
+# can get to a build that reads the zip. From the next one on, only the zip.
+if [[ -z ${KEISHO_RELEASE_LOOSE:-} ]]; then
+    KEISHO_RELEASE_LOOSE=1
+    if gh release download "$tag" -R "$repo" -p manifest-ps5.json -O - 2> /dev/null | grep -q '"archive"'; then
+        KEISHO_RELEASE_LOOSE=0
+    elif ! gh release view "$tag" -R "$repo" > /dev/null 2>&1; then
+        KEISHO_RELEASE_LOOSE=0  # a new channel has no older build to carry over
+    fi
+fi
+export KEISHO_RELEASE_LOOSE
 "$tree/release/publish-channel.sh" "$channel" ps5 "$dist" "$out" "$notes"
 if [[ ${KEISHO_RELEASE_UPLOAD:-1} != 1 ]]; then
     say "not uploaded (KEISHO_RELEASE_UPLOAD=0): the channel is in $out"
@@ -136,7 +148,8 @@ if ! gh release view "$tag" -R "$repo" > /dev/null 2>&1; then
         --notes "The rolling release Keisho's updater reads for the $channel channel. Its files are replaced at each release; install Keisho from a versioned release and let it update itself from here."
 fi
 
-# Assets are named by content, so the ones already there are the same files.
+# The archive is named by its build, and a loose file by its content, so one
+# already there is the same file.
 present=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 upload=()
 for file in "$out"/*; do
