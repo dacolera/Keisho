@@ -136,7 +136,8 @@ if ! gh release view "$tag" -R "$repo" > /dev/null 2>&1; then
         --notes "The rolling release the PSModelX updater reads for the $channel channel. Its files are replaced at each release; install PSModelX from a versioned release and let it update itself from here."
 fi
 
-# Assets are named by content, so the ones already there are the same files.
+# The archive is named by its build, and a loose file by its content, so one
+# already there is the same file.
 present=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 upload=()
 for file in "$out"/*; do

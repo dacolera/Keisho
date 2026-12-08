@@ -44,6 +44,17 @@ signs the result and replaces the files of the channel's release. The head of
 the script lists what it needs. `KEISHO_RELEASE_UPLOAD=0` stops before
 anything is sent.
 
+A channel's release holds three files: `PSModelX-<build>.zip`, which is the
+whole installation (unpacked by hand it gives the title's folder), the
+manifest that lists every file in it with its hash, and the manifest's
+signature. A console downloads the zip and takes out of it the files that
+differ from what it has.
+
+While `KEISHO_RELEASE_LOOSE=1` is set in the workflow, each file is also
+published on its own: the builds from before the zip download them that way,
+and need one such release to get to a build that reads the zip. Once every
+console is past it, the variable goes and the next release drops those files.
+
 A console on that channel finds the update the next time it checks, which it
 does at each start unless that is turned off, and says so with a notice in
 the frontend. Installing is always a choice made on the System page.
