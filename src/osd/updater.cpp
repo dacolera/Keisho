@@ -22,6 +22,7 @@
 #include "osd/http.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -318,6 +319,25 @@ void Updater::run_check()
     if (manifest.size() > kMaxManifestBytes) {
         fail("the release manifest is too large");
         return;
+    }
+    // A release is replaced one file at a time: read in that moment, the
+    // manifest and the signature are of two different releases. They are
+    // read again, a little later, before the release is called unsigned.
+    for (int again = 0; again < 3; ++again) {
+        std::vector<u8> probe;
+        if (from_hex(signature_hex, &probe) && verify_signature(manifest, probe, m_settings.public_key)) break;
+        for (int wait = 0; wait < 40 && !m_stop.load(); ++wait) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        if (m_stop.load()) return;
+        std::string later_manifest;
+        std::string later_signature;
+        if (http::get(channel_url(manifest_name), &later_manifest).ok &&
+            http::get(channel_url(manifest_name + ".sig"), &later_signature).ok &&
+            later_manifest.size() <= kMaxManifestBytes) {
+            manifest      = std::move(later_manifest);
+            signature_hex = std::move(later_signature);
+        }
     }
     std::vector<u8> signature;
     if (!from_hex(signature_hex, &signature) ||
