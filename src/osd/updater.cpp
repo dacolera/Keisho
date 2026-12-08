@@ -27,6 +27,8 @@
 #include <fstream>
 #include <system_error>
 
+#include <miniz.h>
+
 extern "C" {
 #include "tweetnacl.h"
 
@@ -214,6 +216,7 @@ void Updater::configure(Settings settings)
         const std::lock_guard<std::mutex> lock(m_mutex);
         m_status = Status();
         m_pending.clear();
+        m_archive = Archive();
     }
 }
 
@@ -349,6 +352,22 @@ void Updater::run_check()
         return;
     }
 
+    Archive archive;
+    if (root["archive"].is_object()) {
+        const json::Value& entry = root["archive"];
+        archive.asset  = entry["asset"].string_or();
+        archive.sha512 = entry["sha512"].string_or();
+        archive.root   = entry["root"].string_or();
+        archive.size   = entry["size"].u64_or(0);
+        while (!archive.root.empty() && archive.root.back() == '/') archive.root.pop_back();
+        if (!safe_asset(archive.asset) || archive.sha512.size() != 128 ||
+            (!archive.root.empty() && !safe_path(archive.root))) {
+            fail("the release manifest names an archive that cannot be installed");
+            return;
+        }
+        if (!archive.root.empty()) archive.root += '/';
+    }
+
     const bool        same_build = found.build == m_settings.build;
     std::vector<File> pending;
     for (const json::Value& entry : root["files"].items()) {
@@ -358,7 +377,9 @@ void Updater::run_check()
         file.asset  = entry["asset"].string_or();
         file.sha512 = entry["sha512"].string_or();
         file.size   = entry["size"].u64_or(0);
-        if (!safe_path(file.path) || !safe_asset(file.asset) || file.sha512.size() != 128) {
+        // A file needs no asset of its own when the archive holds it.
+        const bool asset_ok = file.asset.empty() ? !archive.asset.empty() : safe_asset(file.asset);
+        if (!safe_path(file.path) || !asset_ok || file.sha512.size() != 128) {
             fail("the release manifest names a file " SM2_BRAND " will not install: " + file.path);
             return;
         }
@@ -372,7 +393,12 @@ void Updater::run_check()
     std::stable_partition(pending.begin(), pending.end(),
                           [this](const File& file) { return file.path != m_settings.executable; });
 
-    for (const File& file : pending) found.bytes_total += file.size;
+    // What is downloaded is the whole archive, where there is one.
+    if (!archive.asset.empty()) {
+        found.bytes_total = pending.empty() ? 0 : archive.size;
+    } else {
+        for (const File& file : pending) found.bytes_total += file.size;
+    }
     found.files = pending.size();
     found.state = pending.empty() ? State::UpToDate : State::Available;
     SM2_INFO("updater: channel %s is at %s (%s), this is %s: %zu file(s) differ",
@@ -382,29 +408,30 @@ void Updater::run_check()
     const std::lock_guard<std::mutex> lock(m_mutex);
     m_status  = std::move(found);
     m_pending = std::move(pending);
+    m_archive = std::move(archive);
 }
 
-void Updater::run_install()
-{
-    std::vector<File> pending;
-    {
-        const std::lock_guard<std::mutex> lock(m_mutex);
-        pending              = m_pending;
-        m_status.bytes_done  = 0;
-    }
-    const fs::path root = m_settings.install_dir;
+namespace {
 
-    // Fetch and verify everything first: nothing installed changes until every
-    // file is on disk and matches the manifest.
+/// Whether `file`'s staged copy ("<path>.new") is already whole and right.
+[[nodiscard]] bool staged_ready(const fs::path& staged, u64 size, const std::string& sha512)
+{
+    std::error_code ec;
+    return fs::exists(staged, ec) && fs::file_size(staged, ec) == size && sha512_of(staged) == sha512;
+}
+
+}  // namespace
+
+bool Updater::stage_from_assets(const std::vector<File>& pending)
+{
+    const fs::path root = m_settings.install_dir;
     u64 finished = 0;
     for (const File& file : pending) {
         const fs::path  staged = fs::path((root / file.path).string() + ".new");
         std::error_code ec;
         fs::create_directories(staged.parent_path(), ec);
 
-        const bool ready = fs::exists(staged, ec) && fs::file_size(staged, ec) == file.size &&
-                           sha512_of(staged) == file.sha512;
-        if (!ready) {
+        if (!staged_ready(staged, file.size, file.sha512)) {
             fs::remove(staged, ec);
             const http::Result result = http::download(
                 channel_url(file.asset), staged.string(), {},
@@ -415,21 +442,123 @@ void Updater::run_install()
                 });
             if (m_stop.load()) {
                 set_state(State::Available);  // the .part stays, to resume from
-                return;
+                return false;
             }
             if (!result.ok) {
                 fail("cannot download " + file.path + ": " + result.error);
-                return;
+                return false;
             }
-            if (fs::file_size(staged, ec) != file.size || sha512_of(staged) != file.sha512) {
+            if (!staged_ready(staged, file.size, file.sha512)) {
                 fs::remove(staged, ec);
                 fail(file.path + " does not match the release; nothing was installed");
-                return;
+                return false;
             }
         }
         finished += file.size;
         const std::lock_guard<std::mutex> lock(m_mutex);
         m_status.bytes_done = finished;
+    }
+    return true;
+}
+
+bool Updater::stage_from_archive(const Archive& archive, const std::vector<File>& pending)
+{
+    const fs::path  root = m_settings.install_dir;
+    const fs::path  zip  = root / archive.asset;
+    std::error_code ec;
+
+    // An archive left by an update that was given up on is another release's.
+    for (const fs::directory_entry& entry : fs::directory_iterator(root, ec)) {
+        const std::string name = entry.path().filename().string();
+        const bool        ours = name == archive.asset || name == archive.asset + ".part";
+        if (!ours && (name.ends_with(".zip") || name.ends_with(".zip.part"))) {
+            std::error_code ignored;
+            fs::remove(entry.path(), ignored);
+        }
+    }
+
+    const bool all_staged = std::all_of(pending.begin(), pending.end(), [&](const File& file) {
+        return staged_ready(fs::path((root / file.path).string() + ".new"), file.size, file.sha512);
+    });
+    if (all_staged) return true;
+
+    if (!staged_ready(zip, archive.size, archive.sha512)) {
+        fs::remove(zip, ec);
+        const http::Result result = http::download(channel_url(archive.asset), zip.string(), {},
+                                                   [this](u64 done, u64) {
+                                                       const std::lock_guard<std::mutex> lock(m_mutex);
+                                                       m_status.bytes_done = done;
+                                                       return !m_stop.load();
+                                                   });
+        if (m_stop.load()) {
+            set_state(State::Available);  // the .part stays, to resume from
+            return false;
+        }
+        if (!result.ok) {
+            fail("cannot download the release: " + result.error);
+            return false;
+        }
+        if (!staged_ready(zip, archive.size, archive.sha512)) {
+            fs::remove(zip, ec);
+            fail("the downloaded release does not match its manifest; nothing was installed");
+            return false;
+        }
+    }
+
+    mz_zip_archive reader{};
+    if (!mz_zip_reader_init_file(&reader, zip.string().c_str(), 0)) {
+        fs::remove(zip, ec);
+        fail("the downloaded release cannot be opened; nothing was installed");
+        return false;
+    }
+    std::string error;
+    for (const File& file : pending) {
+        if (m_stop.load()) break;
+        const fs::path staged = fs::path((root / file.path).string() + ".new");
+        if (staged_ready(staged, file.size, file.sha512)) continue;
+        fs::create_directories(staged.parent_path(), ec);
+        fs::remove(staged, ec);
+        const std::string inside = archive.root + file.path;
+        const int         index  = mz_zip_reader_locate_file(&reader, inside.c_str(), nullptr,
+                                                             MZ_ZIP_FLAG_CASE_SENSITIVE);
+        if (index < 0 ||
+            !mz_zip_reader_extract_to_file(&reader, static_cast<mz_uint>(index), staged.string().c_str(), 0) ||
+            !staged_ready(staged, file.size, file.sha512)) {
+            fs::remove(staged, ec);
+            error = file.path + " does not match the release; nothing was installed";
+            break;
+        }
+    }
+    mz_zip_reader_end(&reader);
+    if (m_stop.load()) {
+        set_state(State::Available);  // the archive stays, to go on from
+        return false;
+    }
+    if (!error.empty()) {
+        fs::remove(zip, ec);
+        fail(error);
+        return false;
+    }
+    fs::remove(zip, ec);
+    return true;
+}
+
+void Updater::run_install()
+{
+    std::vector<File> pending;
+    Archive           archive;
+    {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        pending              = m_pending;
+        archive              = m_archive;
+        m_status.bytes_done  = 0;
+    }
+    const fs::path root = m_settings.install_dir;
+
+    // Fetch and verify everything first: nothing installed changes until every
+    // file is on disk and matches the manifest.
+    if (!(archive.asset.empty() ? stage_from_assets(pending) : stage_from_archive(archive, pending))) {
+        return;
     }
 
     for (const File& file : pending) {

@@ -34,17 +34,17 @@ namespace sm2::osd {
 ///
 ///     <base url>/channel-<channel>/manifest-<platform>.json
 ///     <base url>/channel-<channel>/manifest-<platform>.json.sig
-///     <base url>/channel-<channel>/<asset>
+///     <base url>/channel-<channel>/<archive>
 ///
 /// The manifest lists every file of an installation with its size and
-/// SHA-512, and is signed (Ed25519) with a key whose public half is built in:
+/// SHA-512, names the one zip archive that holds them all, and is signed (Ed25519) with a key whose public half is built in:
 /// nothing is installed that the holder of that key did not publish, whatever
 /// the server or the network in between says. release/ writes and signs
 /// a channel.
 ///
 /// check() compares the manifest with what is installed; install() downloads
-/// what differs beside its destination, verifies it, and only then swaps the
-/// files in, keeping the replaced executable as "<name>.prev" to go back to.
+/// the archive, takes out of it what differs, beside its destination,
+/// verifies each file against the manifest, and only then swaps the files in, keeping the replaced executable as "<name>.prev" to go back to.
 /// The new executable runs from the next start. Nothing is installed without install() being
 /// called: checking never changes a file.
 ///
@@ -132,17 +132,29 @@ private:
         u64         size = 0;
     };
 
+    /// The zip a release is published as. A manifest from before releases
+    /// were archives names none, and each file's own asset is fetched.
+    struct Archive {
+        std::string asset;
+        std::string sha512;
+        std::string root;  ///< What every path starts with inside the zip.
+        u64         size = 0;
+    };
+
     void run_check();
+    [[nodiscard]] bool stage_from_archive(const Archive& archive, const std::vector<File>& pending);
+    [[nodiscard]] bool stage_from_assets(const std::vector<File>& pending);
     void run_install();
     void set_state(State state);
     void fail(const std::string& error);
     [[nodiscard]] std::string channel_url(const std::string& name) const;
     [[nodiscard]] bool differs(const File& file) const;
 
-    mutable std::mutex m_mutex;     ///< Guards m_status and m_pending.
+    mutable std::mutex m_mutex;     ///< Guards m_status, m_pending and m_archive.
     Settings           m_settings;  ///< Written only while no worker runs.
     Status             m_status;
     std::vector<File>  m_pending;   ///< What the last check found to differ.
+    Archive            m_archive;   ///< The release's zip, as the last check read it.
     std::thread        m_worker;
     std::atomic<bool>  m_stop{false};
 };
