@@ -21,7 +21,8 @@
 #
 # KEISHO_RELEASE_LOOSE=1 also writes each file as an asset of its own, which
 # is what the builds from before a release was one archive download. It is for
-# the releases that carry those builds over, and goes away after them.
+# the release that carries those builds over; release-ps5.sh sets it by what
+# the channel has published.
 #
 # To publish, upload everything in the out folder to the release, replacing
 # what is there. The manifest goes last: until it lands, users still see the
